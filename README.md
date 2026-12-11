@@ -149,6 +149,18 @@ could not be independently confirmed, is written at the top of `core/demo_realis
 
 It refuses to run twice for the same school name and refuses a short password. Never load real student data into a demo school.
 
+### Practice copy on AWS (Lightsail, Sydney)
+`docker-compose.aws.yml` runs the staging stack on the AWS practice server, reachable at the server's own address over HTTPS
+with a certificate Caddy makes for itself (one browser warning). **Demo data only.** The server's firewall must allow port 443
+from the coordinator's own internet address only. On the server:
+
+    cd ~/vet-web
+    printf 'POSTGRES_ADMIN_PASSWORD=%s\nVET_DB_PASSWORD=%s\nSTAGING_SECRET_KEY=%s\nSERVER_ADDRESS=%s\n' "$(openssl rand -hex 16)" "$(openssl rand -hex 16)" "$(openssl rand -hex 32)" "<the server's address>" > .env.aws && chmod 600 .env.aws
+    docker compose -p vetaws -f docker-compose.aws.yml --env-file .env.aws up -d --build
+    docker compose -p vetaws -f docker-compose.aws.yml exec web python manage.py seed_realistic_demo --password '<a long private password>'
+
+The secrets are generated on the server and never shown. `.env.aws` is ignored by git and Docker.
+
 ## Getting a new school started
 A new school's VET Coordinator sees a "Getting started" panel at the top of the dashboard: turn on two-step sign-in,
 bring in the students (workbook import), invite a colleague. Each step ticks itself from what is really in the school's

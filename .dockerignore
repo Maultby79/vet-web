@@ -6,3 +6,4 @@ __pycache__/
 staticfiles/
 .env.staging
 .github/
+.env.aws
