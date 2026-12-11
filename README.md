@@ -137,6 +137,18 @@ with demo data only:
 
 It has its own project name, containers and database volume, so the development stack is untouched.
 
+### A realistic demo school (real courses, invented students)
+`seed_realistic_demo` makes ONE school, "Demo College Geelong", with real public course information and invented students:
+The Gordon (RTO 3044) as provider with its East Geelong and Geelong City campuses, six real qualifications (22614VIC, 22682VIC,
+SIT20421, SHB20216, SHB30121, HLT33021) with their real units of competency and nominal hours, 165 invented students (first
+and second year, some withdrawn, VASS ticks, scored and unscored paperwork) and realistic unit results. Student emails end in
+`.example` and USIs start with `DEMO`, so none can be real. Where every unit code and hour comes from, and the two units that
+could not be independently confirmed, is written at the top of `core/demo_realistic_data.py`.
+
+    docker compose -p vetstaging -f docker-compose.staging.yml exec web python manage.py seed_realistic_demo --password 'a-long-private-password'
+
+It refuses to run twice for the same school name and refuses a short password. Never load real student data into a demo school.
+
 ## Getting a new school started
 A new school's VET Coordinator sees a "Getting started" panel at the top of the dashboard: turn on two-step sign-in,
 bring in the students (workbook import), invite a colleague. Each step ticks itself from what is really in the school's
