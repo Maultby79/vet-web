@@ -4,6 +4,9 @@
 {
 	local_certs
 	admin off
+	# A browser that connects to a bare number address sends no server name, and behind AWS the server only knows its
+	# private address, so without this the handshake fails ("tlsv1 alert internal error").
+	default_sni {$SERVER_ADDRESS}
 }
 
 https://{$SERVER_ADDRESS} {
