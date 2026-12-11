@@ -1,0 +1,34 @@
+{% extends "core/base.html" %}
+{% block content %}
+<div style="display:flex;justify-content:space-between;align-items:flex-start;gap:16px;flex-wrap:wrap">
+  <div><h1>Funding report</h1>
+  <p class="muted" style="margin-top:-8px">Every active enrolment by class: units, hours enrolled, hours completed (units with a C), and whether it is in VASS.
+  Hours only: nothing here turns hours into credits or dollars. Check the blank "Match" column against the provider's and VASS's records in the Excel download.</p></div>
+  <div class="toolbar">{% include "core/_print_buttons.html" with cls=" secondary" label="Print" %}
+    <a class="btn secondary" href="{% url 'funding_export' %}">Download as Excel</a></div>
+</div>
+{% if quiet %}<details class="warn quiet-classes" id="quiet-classes">
+  <summary><strong>{{ quiet|length }} class{{ quiet|length|pluralize:",es" }} with no results for {{ quiet_days }} days or ever</strong>
+    <span class="muted">(show the list)</span></summary>
+  <div class="tablewrap" style="margin-top:10px"><table>
+    <thead><tr><th>Provider</th><th>Class</th><th class="num">Students</th><th>Last results</th></tr></thead>
+    <tbody>{% for g in quiet %}<tr><td>{{ g.provider }}</td><td>{{ g.heading }}</td><td class="num">{{ g.students|length }}</td>
+      <td>{% if g.last_results %}{{ g.last_results|date:"j M Y" }}{% else %}<span class="muted">None yet</span>{% endif %}</td></tr>{% endfor %}</tbody>
+  </table></div>
+</details>{% endif %}
+{% for g in groups %}
+  <h2>{{ g.heading }} <span class="muted" style="font-weight:500">· {{ g.hours_completed }} of {{ g.hours_enrolled }} hours completed · results {% if g.last_results %}last {{ g.last_results|date:"j M Y" }}{% else %}none yet{% endif %}</span></h2>
+  <div class="tablewrap"><table>
+    <thead><tr><th>Student</th><th>Study year</th><th>Scored</th><th class="num">Units</th><th class="num">Hours enrolled</th><th class="num">Hours completed</th><th>In VASS</th><th>Match</th></tr></thead>
+    <tbody>{% for s in g.students %}<tr><td>{{ s.enrolment.student.surname }}, {{ s.enrolment.student.first_name }}</td><td>{{ s.enrolment.year_of_study }}</td><td>{{ s.enrolment.scored|default:"-" }}</td>
+      <td class="num">{{ s.units }}</td><td class="num">{{ s.hours_enrolled }}{% if s.no_hours %} <span class="pill warn2" title="Units with no nominal hours">+{{ s.no_hours }} no hours</span>{% endif %}</td>
+      <td class="num">{{ s.hours_completed }}</td><td>{{ s.vass }}</td><td style="width:70px"></td></tr>{% endfor %}</tbody>
+  </table></div>
+{% empty %}<p class="muted">No active enrolments yet.</p>{% endfor %}
+{% if missing_hours %}
+  <h2>Units with no nominal hours</h2>
+  <p class="muted">Hours drive this report, so a unit with none is a gap in what is claimed.</p>
+  <div class="tablewrap"><table><thead><tr><th>Class</th><th>Unit</th><th class="num">Students doing it</th></tr></thead>
+    <tbody>{% for m in missing_hours %}<tr><td>{{ m.unit.offering }}</td><td>{{ m.unit.unit_code }} — {{ m.unit.unit_name }}</td><td class="num">{{ m.students }}</td></tr>{% endfor %}</tbody></table></div>
+{% endif %}
+{% endblock %}

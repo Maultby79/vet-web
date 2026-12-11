@@ -1,0 +1,23 @@
+{% extends "core/base.html" %}
+{% block content %}
+<div class="tabs"><a href="{% url 'entity_list' 'students' %}">← Students</a></div>
+<h1>Upload a student list</h1>
+<p>Upload a list of students from your school's student system (an <strong>Excel or CSV</strong> export), or from our template. Next you'll match the columns, then see exactly what would be added or changed <strong>before anything is saved</strong>.</p>
+<div class="warn"><strong>Safe by design.</strong> It only adds and updates, never deletes. A blank cell never wipes out something already here. Students in years other than 10 to 12 are skipped. You can undo the most recent upload.</div>
+<form method="post" enctype="multipart/form-data">{% csrf_token %}
+  <p><label for="students">Student list (.xlsx or .csv, up to 5 MB)</label>
+  <input id="students" type="file" name="students" accept=".xlsx,.csv,.txt" required></p>
+  <p><button class="btn" type="submit">Upload and match columns</button>
+  <a class="btn secondary" href="{% url 'student_template' %}">Download the template</a>
+  <a class="btn secondary" href="{% url 'import_history' %}">Past uploads</a></p>
+</form>
+<h2>What it looks for</h2>
+<p class="muted">Student number, surname, first name and year level are needed. Parent or guardian email, student email and USI are optional. Students are matched by student number, so uploading the same list again updates people and doesn't duplicate them.</p>
+<h2>What a list looks like</h2>
+<p class="muted">Headings in the first row, then one student per row. Your system's headings can be different, because you match them on the next step. These people are made up.</p>
+<table>
+  <thead><tr>{% for h in example_headers %}<th>{{ h }}</th>{% endfor %}</tr></thead>
+  <tbody>{% for row in example_rows %}<tr>{% for c in row %}<td>{{ c }}</td>{% endfor %}</tr>{% endfor %}</tbody>
+</table>
+<p class="muted">Have a desktop VET Coordinator workbook instead? Use <a href="{% url 'import_upload' %}">Import from your desktop workbook</a>.</p>
+{% endblock %}

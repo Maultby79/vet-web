@@ -1,0 +1,22 @@
+{% extends "core/base.html" %}
+{% block content %}
+<h1>Settings - {{ school.name }}</h1>
+<h2>Bus numbers</h2>
+{% if school.cluster %}
+<p>{{ school.name }} belongs to <strong>{{ school.cluster }}</strong>. When sharing is on, the cluster coordinator sees only the
+<em>number</em> of students travelling to each destination by day and session. No names or student details are shared.</p>
+<form method="post">{% csrf_token %}
+  <p><label><input type="checkbox" name="share_bus_numbers" {% if school.share_bus_numbers %}checked{% endif %}>
+  Share our bus numbers with {{ school.cluster }}</label></p>
+  <button class="btn" type="submit">Save</button>
+</form>
+{% else %}<p class="muted">Your school isn't part of a cluster yet.</p>{% endif %}
+<h2>Branding</h2>
+<p>Add your logo and colours so the system looks like {{ school.name }}.</p>
+<p><a class="btn" href="{% url 'branding' %}">Change logo and colours</a></p>
+<h2>Subscription</h2>
+<p>Plan: <strong>{{ school.get_plan_display }}</strong>{% if school.plan_ends %}. Covered up to and including <strong>{{ school.plan_ends|date:"j F Y" }}</strong>{% else %}, with no end date{% endif %}.</p>
+<p class="muted">You are invoiced, and the platform administrator records each renewal. About two weeks before the end date you see a reminder.
+Thirty days after it ends, records become read-only (everything stays visible and printable, and nothing is ever deleted)
+until it is renewed.</p>
+{% endblock %}

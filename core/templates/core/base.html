@@ -1,0 +1,256 @@
+<!DOCTYPE html>
+<html lang="en-AU">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>{% block title %}{% if user.is_authenticated and user.school_id %}{{ user.school.name }} · VET{% else %}VET Coordinator{% endif %}{% endblock %}</title>
+<style>
+  :root {
+    --ink:#1b2733; --muted:#64748b; --line:#e2e8f0; --bg:#e9eef5; --card:#fff;
+    --navy:#0f2a43; --navy2:#16385a; --accent:#2f6fe0; --accent-ink:#1d4fb0;
+    --green:#2fae6a; --amber:#e0a62f; --teal:#0f766e; --rust:#b4472f; --violet:#7c3aed; --red:#b91c1c; --deep:#0b4f76;
+    --radius:12px; --shadow:0 1px 2px rgba(15,42,67,.06), 0 4px 14px rgba(15,42,67,.06);
+  }
+  * { box-sizing:border-box; }
+  html,body { height:100%; }
+  body { margin:0; font:15px/1.5 Inter,system-ui,-apple-system,"Segoe UI",Roboto,sans-serif; color:var(--ink); background:var(--bg); }
+  a { color:var(--accent-ink); }
+  .shell { display:grid; grid-template-columns:248px 1fr; min-height:100%; }
+  .shell.bare { display:block; }
+  /* ---- sidebar ---- */
+  aside { background:linear-gradient(180deg,var(--navy),var(--navy3,#0b1f33)); color:#cbd8e6; padding:22px 14px; display:flex; flex-direction:column; gap:4px; position:sticky; top:0; height:100vh; overflow-y:auto; }
+  aside .brand { padding:4px 12px 2px; color:#fff; font-weight:700; font-size:17px; letter-spacing:.01em; }
+  aside .brand img.logo { display:block; max-width:100%; max-height:48px; margin:0 0 8px; border-radius:6px; background:#fff; padding:3px; }
+  aside .school { padding:0 12px 18px; font-size:13px; color:#8fa7bf; }
+  aside .product { padding:10px 12px 0; font-size:11px; color:#8fa7bf; opacity:.8; }
+  aside a.nav { display:flex; align-items:center; gap:10px; padding:9px 12px; border-radius:9px; text-decoration:none; color:#cbd8e6; font-weight:500; }
+  aside a.nav:hover { background:rgba(255,255,255,.07); color:#fff; }
+  aside a.nav.on { background:var(--accent); color:#fff; box-shadow:0 2px 8px rgba(47,111,224,.45); }
+  aside a.nav .step { width:22px; height:22px; border-radius:7px; background:rgba(255,255,255,.12); display:inline-flex; align-items:center; justify-content:center; font-size:12px; font-weight:700; flex:none; }
+  aside a.nav.on .step { background:rgba(255,255,255,.25); }
+  aside .sep { height:1px; background:rgba(255,255,255,.1); margin:10px 8px; }
+  aside .spacer { flex:1; }
+  aside .who { padding:10px 12px 0; font-size:12.5px; color:#8fa7bf; border-top:1px solid rgba(255,255,255,.1); margin-top:8px; }
+  aside .who button { background:none; border:0; color:#cbd8e6; cursor:pointer; font:inherit; padding:0; text-decoration:underline; }
+  /* ---- main ---- */
+  .main { min-width:0; display:flex; flex-direction:column; }
+  .topbar { display:flex; align-items:center; gap:16px; padding:16px 32px 0; flex-wrap:wrap; }
+  .topbar .crumb { font-weight:600; color:var(--muted); font-size:13px; text-transform:uppercase; letter-spacing:.06em; }
+  .topbar form.search { margin-left:auto; display:flex; gap:8px; }
+  .topbar input[type=search] { width:380px; max-width:60vw; padding:9px 14px; border:1px solid #cdd6e2; border-radius:999px; font:inherit; background:#fff; }
+  .topbar input[type=search]:focus { outline:2px solid rgba(47,111,224,.35); border-color:var(--accent); }
+  main { padding:14px 32px 40px; max-width:1240px; width:100%; }
+  .shell.bare main { margin:40px auto; max-width:520px; background:var(--card); border-radius:var(--radius); box-shadow:var(--shadow); padding:28px 32px; }
+  .barehead { text-align:center; padding-top:36px; font-weight:700; font-size:20px; color:var(--navy); }
+  h1 { font-size:26px; margin:6px 0 16px; letter-spacing:-.01em; }
+  h2 { font-size:17px; margin:26px 0 8px; } .muted { color:var(--muted); }
+  /* ---- cards & panels ---- */
+  .panel { background:var(--card); border-radius:var(--radius); box-shadow:var(--shadow); padding:22px 24px; }
+  .cards { display:grid; grid-template-columns:repeat(auto-fit,minmax(230px,1fr)); gap:16px; margin:6px 0 26px; }
+  a.card { display:block; text-decoration:none; color:inherit; background:var(--card); border-radius:var(--radius); box-shadow:var(--shadow); padding:18px 20px; transition:transform .12s, box-shadow .12s; }
+  a.card:hover { transform:translateY(-2px); box-shadow:0 2px 4px rgba(15,42,67,.08), 0 10px 24px rgba(15,42,67,.12); }
+  .card .badge { width:34px; height:34px; border-radius:10px; color:#fff; font-weight:800; display:flex; align-items:center; justify-content:center; font-size:14px; }
+  .card .l { color:var(--muted); font-size:13.5px; margin-top:12px; }
+  .card .n { font-size:34px; font-weight:700; line-height:1.15; letter-spacing:-.02em; }
+  .card .go { color:var(--accent-ink); font-size:13px; font-weight:600; margin-top:6px; }
+  .quick { display:flex; gap:12px; flex-wrap:wrap; }
+  /* ---- tables ---- */
+  .tablewrap { background:var(--card); border-radius:var(--radius); box-shadow:var(--shadow); overflow:hidden; }
+  table { width:100%; border-collapse:collapse; background:#fff; }
+  .tablewrap table { background:transparent; }
+  th,td { padding:10px 16px; text-align:left; border-bottom:1px solid var(--line); vertical-align:middle; }
+  th { background:#f4f7fb; font-size:12px; text-transform:uppercase; letter-spacing:.05em; color:var(--muted); font-weight:600; }
+  tbody tr:hover td { background:#f8fafd; }
+  td.num, th.num { text-align:right; font-variant-numeric:tabular-nums; }
+  tr.group td { background:#e6eef7; color:var(--deep); font-weight:700; border-top:2px solid #c6d6e8; border-bottom:2px solid var(--green); padding:9px 16px; }
+  tr.group:hover td { background:#e6eef7; }
+  tr.total td { font-weight:700; background:#f4f7fb; }
+  td.actions { text-align:right; white-space:nowrap; }
+  td.actions a { text-decoration:none; font-weight:600; padding:4px 10px; border-radius:7px; background:#eef3fb; }
+  td.actions a:hover { background:#dce8fa; }
+  /* ---- controls ---- */
+  .btn { display:inline-block; background:var(--accent); color:#fff; border:0; padding:9px 16px; border-radius:9px; text-decoration:none; cursor:pointer; font:inherit; font-weight:600; box-shadow:0 1px 2px rgba(47,111,224,.35); }
+  .btn:hover { background:var(--accent-ink); }
+  .btn.secondary { background:#fff; color:var(--accent-ink); border:1px solid #c5d3ea; box-shadow:none; }
+  .btn.secondary:hover { background:#f2f6fd; }
+  .btn.danger { background:var(--red); }
+  .toolbar { display:flex; gap:10px; margin-bottom:14px; align-items:center; flex-wrap:wrap; }
+  .tabs { display:flex; gap:4px; margin:0 0 14px; flex-wrap:wrap; }
+  .tabs a { padding:8px 16px; border-radius:999px; text-decoration:none; color:var(--muted); font-weight:600; background:rgba(255,255,255,.6); }
+  .tabs a.on { background:#fff; color:var(--accent-ink); box-shadow:var(--shadow); }
+  .helptext { display:block; color:var(--muted); font-size:13px; margin-top:4px; }
+  form.inline { display:inline-flex; gap:6px; align-items:center; margin-left:8px; } form.inline input[type=text] { padding:6px 10px; border:1px solid #cdd6e2; border-radius:8px; font:inherit; width:130px; } form.inline .btn { padding:6px 12px; }
+  .pill { display:inline-block; padding:2px 10px; border-radius:999px; font-size:12px; font-weight:600; background:#e6eef7; color:var(--deep); }
+  .pill.warn2 { background:#fde7e2; color:var(--rust); }
+  .note { border-left:4px solid var(--accent); }
+  .kv { display:grid; grid-template-columns:150px 1fr; gap:6px 16px; margin:0; } .kv dt { color:var(--muted); } .kv dd { margin:0; }
+  .flag-badge { margin-left:auto; background:#e0a52a; color:#1c2733; border-radius:999px; font-size:12px; font-weight:700; padding:1px 8px; }
+  details.grp { margin:6px 0 2px; } details.grp > summary { cursor:pointer; list-style:none; padding:7px 12px; font-size:12px; font-weight:700; letter-spacing:.06em; text-transform:uppercase; color:#9fb4c9; border-radius:8px; display:flex; justify-content:space-between; }
+  details.grp > summary::-webkit-details-marker { display:none; } details.grp > summary::after { content:"+"; } details.grp[open] > summary::after { content:"\2212"; } details.grp > summary:hover { color:#fff; background:rgba(255,255,255,.06); }
+  .chip { display:inline-flex; gap:8px; align-items:center; background:#fff7e0; border:1px solid #f2d58c; border-radius:999px; padding:4px 12px; font-size:13px; }
+  .msg { padding:11px 16px; border-radius:10px; background:#e3f8ec; border:1px solid #a7e3c0; margin:0 0 14px; }
+  .warn { background:#fff4e0; border:1px solid #f2c97d; padding:11px 16px; border-radius:10px; margin:12px 0; }
+  form p { margin:0 0 14px; } label { display:block; font-weight:600; margin-bottom:4px; }
+  input[type=text],input[type=email],input[type=password],input[type=date],input[type=number],select { width:100%; max-width:440px; padding:9px 11px; border:1px solid #c5d0de; border-radius:8px; font:inherit; background:#fff; }
+  input:focus,select:focus { outline:2px solid rgba(47,111,224,.3); border-color:var(--accent); }
+  .errorlist { color:var(--red); list-style:none; padding:0; margin:2px 0; }
+  @media (max-width:860px) { .shell { grid-template-columns:1fr; } aside { position:static; height:auto; flex-direction:row; flex-wrap:wrap; padding:12px; } aside .spacer,aside .sep { display:none; } main,.topbar { padding-left:16px; padding-right:16px; } }
+  .print-head, .signoff-block { display:none; }
+  @media print {
+    aside,.topbar,.toolbar,.btn,.tabs { display:none; } .shell { display:block; } body { background:#fff; }
+    .print-head { display:block; border-bottom:3px solid var(--accent); padding-bottom:8px; margin-bottom:14px; }
+    .print-head .ph-logo { max-height:40px; max-width:120px; float:left; margin:0 12px 4px 0; }
+    .print-head .ph-brand::after { content:""; display:block; clear:both; }
+    .print-head .ph-tagline { font-size:9pt; color:#475569; }
+    .print-head .ph-title { color:var(--navy); }
+    body.noletter .print-head .ph-brand { display:none; }
+    body.noletter .print-head { border-bottom-color:#1e293b; }
+    body.noletter .print-head .ph-title { color:#1e293b; }
+    .print-head .ph-school { font-size:11pt; font-weight:700; text-transform:uppercase; letter-spacing:.5px; }
+    .print-head .ph-title { font-size:16pt; font-weight:700; margin:2px 0; }
+    .print-head .ph-meta { font-size:9pt; color:#475569; }
+    body.signoff .signoff-block { display:block; margin-top:28px; page-break-inside:avoid; }
+    .signoff-block table { width:100%; border-collapse:collapse; }
+    .signoff-block td { padding:14px 8px 4px; border-bottom:1px solid #1e293b; width:25%; font-size:9pt; }
+    tr { page-break-inside:avoid; }
+  }
+</style>
+{% if brand.navy %}<style id="school-theme">:root { --navy:{{ brand.navy }}; --navy2:{{ brand.navy2 }}; --navy3:{{ brand.navy3 }}; --accent:{{ brand.accent }}; --accent-ink:{{ brand.accent_ink }}; }</style>{% endif %}
+</head>
+<body>
+{% if user.is_authenticated %}
+<div class="shell">
+  <aside>
+    {% if user.school_id %}
+    <div class="brand">{% if brand.has_logo %}<img class="logo" src="{% url 'branding_logo' %}?v={{ brand.version }}" alt="">{% endif %}{{ user.school.name }}</div>
+    <div class="school">{% if brand.tagline %}{{ brand.tagline }}{% else %}VET Coordinator{% endif %}</div>
+    {% else %}
+    <div class="brand">VET Coordinator</div>
+    <div class="school">{% if user.cluster_id %}{{ user.cluster.name }} cluster{% endif %}</div>
+    {% endif %}
+    {% if user.school_id %}
+      {% if 'view_students' in user.caps or 'view_enrolments' in user.caps %}<a class="nav {% if nav_active == 'home' %}on{% endif %}" href="{% url 'home' %}"><span class="step">⌂</span>Dashboard</a>{% endif %}
+      {% if 'raise_flags' in user.caps %}<a class="nav {% if nav_active == 'flags' %}on{% endif %}" href="{% url 'flags_home' %}"><span class="step">⚑</span>Flags{% if flag_badge %} <span class="flag-badge">{{ flag_badge }}</span>{% endif %}</a>{% endif %}
+      {% if 'view_enrolments' in user.caps or 'view_students' in user.caps or 'view_course_counts' in user.caps or 'fill_emails' in user.caps %}
+      <details class="grp" {% if nav_group == 'records' %}open{% endif %}><summary>Records</summary>
+      {% if 'view_enrolments' in user.caps %}<a class="nav {% if nav_active == 'setup' %}on{% endif %}" href="{% url 'entity_list' 'providers' %}"><span class="step">{% if 'edit_records' in user.caps %}1{% else %}•{% endif %}</span>Providers &amp; Courses</a>{% endif %}
+      {% if 'view_students' in user.caps %}<a class="nav {% if nav_active == 'roster' %}on{% endif %}" href="{% url 'entity_list' 'students' %}"><span class="step">{% if 'edit_records' in user.caps %}2{% else %}•{% endif %}</span>Student Roster</a>{% endif %}
+      {% if 'view_enrolments' in user.caps %}<a class="nav {% if nav_active == 'enrolments' %}on{% endif %}" href="{% url 'entity_list' 'enrolments' %}"><span class="step">{% if 'edit_records' in user.caps %}3{% else %}•{% endif %}</span>Enrolments</a>{% endif %}
+      {% if 'view_course_counts' in user.caps %}<a class="nav {% if nav_active == 'breakdown' %}on{% endif %}" href="{% url 'course_breakdown' %}"><span class="step">{% if 'edit_records' in user.caps %}5{% else %}•{% endif %}</span>Course breakdown</a>{% endif %}
+      {% if 'fill_emails' in user.caps %}<a class="nav {% if nav_active == 'fillemails' %}on{% endif %}" href="{% url 'fill_emails' %}"><span class="step">@</span>Fill in student emails</a>{% endif %}
+      </details>
+      {% endif %}
+      {% if 'view_bus' in user.caps or 'view_timetable' in user.caps or 'view_roster' in user.caps or 'view_attendance' in user.caps or 'view_at_risk' in user.caps %}
+      <details class="grp" {% if nav_group == 'buses' %}open{% endif %}><summary>Classes &amp; attendance</summary>
+      {% if 'view_bus' in user.caps %}<a class="nav {% if nav_active == 'bus' %}on{% endif %}" href="{% url 'school_bus' %}"><span class="step">{% if 'edit_records' in user.caps %}4{% else %}•{% endif %}</span>Timetable &amp; Bus Runs</a>{% endif %}
+      {% if 'view_timetable' in user.caps %}<a class="nav {% if nav_active == 'timetable' %}on{% endif %}" href="{% url 'timetable' %}"><span class="step">▦</span>Weekly timetable</a>{% endif %}
+      {% if 'view_roster' in user.caps %}<a class="nav {% if nav_active == 'roster_reports' %}on{% endif %}" href="{% url 'class_list' %}"><span class="step">☷</span>Class lists</a>{% endif %}
+            {% if 'view_attendance' in user.caps %}<a class="nav {% if nav_active == 'attendance' %}on{% endif %}" href="{% url 'attendance_home' %}"><span class="step">✔</span>Attendance roll</a>
+      <a class="nav {% if nav_active == 'attendance_report' %}on{% endif %}" href="{% url 'attendance_report' %}"><span class="step">%</span>Attendance report</a>{% endif %}
+      {% if 'view_at_risk' in user.caps %}<a class="nav {% if nav_active == 'atrisk' %}on{% endif %}" href="{% url 'at_risk' %}"><span class="step">!</span>At-risk students</a>{% endif %}
+      </details>
+      {% endif %}
+      {% if 'edit_results' in user.caps or 'import_results' in user.caps or 'view_results' in user.caps %}
+      <details class="grp" {% if nav_group == 'results' %}open{% endif %}><summary>Results</summary>
+      {% if 'edit_results' in user.caps %}<a class="nav {% if nav_active == 'results' %}on{% endif %}" href="{% url 'results_home' %}"><span class="step">✎</span>Enter results</a>{% endif %}
+      {% if 'import_results' in user.caps %}<a class="nav {% if nav_active == 'pdfimport' %}on{% endif %}" href="{% url 'pdf_upload' %}"><span class="step">⇪</span>Import results (PDF)</a>
+      <a class="nav {% if nav_active == 'codemaps' %}on{% endif %}" href="{% url 'code_mappings' %}"><span class="step">⇄</span>Provider code mappings</a>{% endif %}
+      {% if 'view_results' in user.caps %}<a class="nav {% if nav_active == 'vassresults' %}on{% endif %}" href="{% url 'vass_results_sheet' %}"><span class="step">▤</span>VASS results sheet</a>{% endif %}
+      {% if 'confirm_vass' in user.caps and 'view_results' in user.caps %}<a class="nav {% if nav_active == 'vassresultscheck' %}on{% endif %}" href="{% url 'vass_results_checkoff' %}"><span class="step">✓</span>Check off results</a>{% endif %}
+      </details>
+      {% endif %}
+      {% if 'view_enrolments' in user.caps or 'confirm_vass' in user.caps or 'view_vass' in user.caps or 'view_funding' in user.caps or 'view_fees' in user.caps or 'view_scored' in user.caps %}
+      <details class="grp" {% if nav_group == 'vass' %}open{% endif %}><summary>VASS &amp; funding</summary>
+      {% if 'view_enrolments' in user.caps %}<a class="nav {% if nav_active == 'vass' %}on{% endif %}" href="{% url 'vass_sheet' %}"><span class="step">▤</span>VASS sheet (print)</a>{% endif %}
+      {% if 'confirm_vass' in user.caps %}<a class="nav {% if nav_active == 'vasscheck' %}on{% endif %}" href="{% url 'vass_checkoff' %}"><span class="step">✓</span>Check off VASS</a>{% endif %}
+      {% if 'view_vass' in user.caps %}<a class="nav {% if nav_active == 'vassstatus' %}on{% endif %}" href="{% url 'vass_status' %}"><span class="step">◎</span>VASS status</a>
+      <a class="nav {% if nav_active == 'vassdeadlines' %}on{% endif %}" href="{% url 'vass_deadlines' %}"><span class="step">⏱</span>VASS deadlines</a>
+      <a class="nav {% if nav_active == 'usi' %}on{% endif %}" href="{% url 'usi_check' %}"><span class="step">#</span>USI check</a>{% endif %}
+      {% if 'view_funding' in user.caps %}<a class="nav {% if nav_active == 'funding' %}on{% endif %}" href="{% url 'funding' %}"><span class="step">$</span>Funding report</a>{% endif %}
+      {% if 'view_fees' in user.caps %}<a class="nav {% if nav_active == 'fees' %}on{% endif %}" href="{% url 'fees_checklist' %}"><span class="step">✓</span>Fees checklist</a>{% endif %}
+      {% if 'view_scored' in user.caps %}<a class="nav {% if nav_active == 'scoredvet' %}on{% endif %}" href="{% url 'scored_vet' %}"><span class="step">★</span>Scored VET</a>{% endif %}
+      </details>
+      {% endif %}
+      <details class="grp" {% if nav_group == 'year' %}open{% endif %}><summary>Year, email &amp; reports</summary>
+      {% if 'view_lifecycle' in user.caps %}<a class="nav {% if nav_active == 'lifecycle' %}on{% endif %}" href="{% url 'withdrawals' %}"><span class="step">⇥</span>Withdrawals &amp; archive</a>{% endif %}
+      {% if 'manage_rollover' in user.caps %}<a class="nav {% if nav_active == 'rollover' %}on{% endif %}" href="{% url 'rollover' %}"><span class="step">↻</span>Roll into next year</a>{% endif %}
+      {% if 'send_email' in user.caps %}<a class="nav {% if nav_active == 'email' %}on{% endif %}" href="{% url 'email_page' %}"><span class="step">✉</span>Email students</a>{% endif %}
+      <a class="nav {% if nav_active == 'reports' %}on{% endif %}" href="{% url 'reports' %}"><span class="step">⎙</span>Print reports</a>
+      </details>
+      {% if 'manage_users' in user.caps or 'import_data' in user.caps or 'view_activity' in user.caps or 'manage_school' in user.caps %}
+      <details class="grp" {% if nav_group == 'admin' %}open{% endif %}><summary>Admin</summary>
+      {% if 'manage_users' in user.caps %}<a class="nav {% if nav_active == 'staff' %}on{% endif %}" href="{% url 'staff_list' %}"><span class="step">☺</span>Staff &amp; access</a>{% endif %}
+      {% if 'import_data' in user.caps %}<a class="nav {% if nav_active == 'import' %}on{% endif %}" href="{% url 'import_upload' %}"><span class="step">↥</span>Import workbook</a>{% endif %}
+      {% if 'view_activity' in user.caps %}<a class="nav {% if nav_active == 'activity' %}on{% endif %}" href="{% url 'audit_log' %}"><span class="step">☰</span>Change log</a>{% endif %}
+      {% if 'manage_school' in user.caps %}<a class="nav {% if nav_active == 'settings' %}on{% endif %}" href="{% url 'school_settings' %}"><span class="step">⚙</span>Settings</a>{% endif %}
+      {% if user.role == 'editor' %}<a class="nav {% if nav_active == 'backup' %}on{% endif %}" href="{% url 'backup' %}"><span class="step">⛁</span>Back up my data</a>{% endif %}
+      </details>
+      {% endif %}
+    {% elif user.cluster_id %}
+      <a class="nav on" href="{% url 'cluster_bus' %}"><span class="step">B</span>Bus numbers</a>
+    {% endif %}
+    <div class="spacer"></div>
+    <div class="who">{{ user.get_full_name|default:user.username }} · {{ user.get_role_display }}
+      {% if user.school_id %}· <a href="{% url 'guide' %}" style="color:inherit">Guide</a>{% endif %}
+      · <a href="{% url 'security' %}" style="color:inherit">Security</a>
+      <form method="post" action="{% url 'logout' %}" style="display:inline">{% csrf_token %} · <button type="submit">Sign out</button></form></div>
+  </aside>
+  <div class="main">
+    {% if user.school_id and 'view_students' in user.caps or user.school_id and 'view_enrolments' in user.caps %}
+    <div class="topbar">
+      <form class="search" method="get" action="{% url 'search' %}">
+        <input type="search" name="q" placeholder="Search student name, ID, course or provider" value="{{ search_q|default:'' }}" aria-label="Search">
+        <button class="btn" type="submit">Find</button>
+      </form>
+    </div>
+    {% endif %}
+{% else %}
+<div class="shell bare">
+  <div class="barehead">VET Coordinator</div>
+{% endif %}
+    <main>
+      {% if plan_banner %}
+      <div class="warn" style="{% if plan_banner.level == 'stop' %}background:#fde7e2;border-color:#e9a79a{% endif %}">
+        {% if plan_banner.state == 'readonly' %}<strong>This school's subscription ended on {{ plan_banner.info.ends|date:"j F Y" }}.</strong>
+          Records are read-only: you can look at everything and print or download, but nothing can be changed until it is renewed.
+        {% elif plan_banner.state == 'grace' %}<strong>Your subscription ended on {{ plan_banner.info.ends|date:"j F Y" }}.</strong>
+          Everything still works until {{ plan_banner.info.read_only_from|date:"j F Y" }}, after which records become read-only. Please arrange renewal with the platform administrator.
+        {% else %}<strong>Your subscription ends on {{ plan_banner.info.ends|date:"j F Y" }}</strong>
+          ({{ plan_banner.info.days_left }} day{{ plan_banner.info.days_left|pluralize }} left). Please arrange renewal with the platform administrator.
+        {% endif %}
+      </div>
+      {% endif %}
+      {% for m in messages %}<div class="msg">{{ m }}</div>{% endfor %}
+      {% if user.is_authenticated %}
+      <div class="print-head" id="print-head">
+        <div class="ph-brand">{% if brand.has_logo %}<img class="ph-logo" src="{% url 'branding_logo' %}?v={{ brand.version }}" alt="">{% endif %}
+          <div class="ph-school">{% if user.school_id %}{{ user.school.name }}{% elif user.cluster_id %}{{ user.cluster.name }} cluster{% endif %}</div>
+          {% if brand.tagline %}<div class="ph-tagline">{{ brand.tagline }}</div>{% endif %}</div>
+        <div class="ph-title" id="print-title"></div>
+        <div class="ph-meta">Printed {% now "j F Y, g:i a" %} by {{ user.get_full_name|default:user.username }}</div>
+      </div>
+      {% endif %}
+      {% block content %}{% endblock %}
+      {% if user.is_authenticated %}
+      <div class="signoff-block" id="signoff-block">
+        <table><tr><td>Completed by</td><td>Verified by</td><td>Signature</td><td>Date</td></tr></table>
+      </div>
+      {% endif %}
+    </main>
+    <script>
+      function printWithSignoff() { document.body.classList.add('signoff'); window.print(); }
+      function printWithoutLetterhead() { document.body.classList.add('noletter'); window.print(); }
+      window.addEventListener('beforeprint', function () {
+        var h = document.querySelector('main h1'), t = document.getElementById('print-title');
+        if (t) { t.textContent = h ? h.textContent.replace(/\s+/g, ' ').trim() : document.title; }
+      });
+      window.addEventListener('afterprint', function () { document.body.classList.remove('signoff'); document.body.classList.remove('noletter'); });
+    </script>
+{% if user.is_authenticated %}
+  </div>
+</div>
+{% else %}
+</div>
+{% endif %}
+</body>
+</html>

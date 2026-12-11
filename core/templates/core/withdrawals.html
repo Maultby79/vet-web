@@ -1,0 +1,24 @@
+{% extends "core/base.html" %}
+{% block content %}
+{% include "core/_lifecycle_tabs.html" %}
+<div style="display:flex;justify-content:space-between;align-items:flex-start;gap:16px;flex-wrap:wrap">
+  <div><h1>Withdrawals</h1>
+  <p class="muted" style="margin-top:-8px">Every withdrawal with its date and reason, and what VASS still needs. Includes students since archived.</p></div>
+  <div class="toolbar">{% include "core/_print_buttons.html" with cls=" secondary" label="Print" %}
+    <a class="btn secondary" href="{% url 'withdrawals_export' %}?from={{ dfrom|date:'Y-m-d' }}&amp;to={{ dto|date:'Y-m-d' }}">Download as Excel</a></div>
+</div>
+<form method="get" class="toolbar">
+  <label style="display:inline;font-weight:500">From <input type="date" name="from" value="{{ dfrom|date:'Y-m-d' }}" style="width:auto"></label>
+  <label style="display:inline;font-weight:500">To <input type="date" name="to" value="{{ dto|date:'Y-m-d' }}" style="width:auto"></label>
+  <button class="btn secondary" type="submit">Show</button>
+  <span class="muted">{{ rows|length }} withdrawal{{ rows|length|pluralize }}</span>
+</form>
+<div class="tablewrap"><table>
+  <thead><tr><th>Date</th><th>Student</th><th>Year</th><th>Course</th><th>Study year</th><th>Reason</th><th>VASS</th></tr></thead>
+  <tbody>{% for e in rows %}<tr>
+    <td>{{ e.withdrawn_date|date:"j M Y"|default:"-" }}</td><td>{{ e.student.surname }}, {{ e.student.first_name }}{% if e.archived_date %} <span class="pill">archived</span>{% endif %}</td>
+    <td>{{ e.student.year_level }}</td><td>{{ e.offering.course.code }} @ {{ e.offering.provider.name }}</td><td>{{ e.year_of_study }}</td>
+    <td>{{ e.withdrawal_reason }}</td><td>{% if e.vass_text == "Withdraw in VASS" %}<span class="pill warn2">{{ e.vass_text }}</span>{% else %}{{ e.vass_text }}{% endif %}</td></tr>
+  {% empty %}<tr><td colspan="7" class="muted">No withdrawals{% if dfrom or dto %} in that range{% endif %}.</td></tr>{% endfor %}</tbody>
+</table></div>
+{% endblock %}

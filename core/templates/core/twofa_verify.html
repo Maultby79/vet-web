@@ -1,0 +1,12 @@
+{% extends "core/base.html" %}
+{% block content %}
+<h1>Enter your code</h1>
+<p class="muted" style="margin-top:-8px">Open your authenticator app and type the 6-digit code for VET Coordinator.</p>
+<form method="post" class="card" style="max-width:480px">{% csrf_token %}
+  <input type="hidden" name="next" value="{{ next }}">
+  {% if error %}<p style="color:#b00020">{{ error }}</p>{% endif %}
+  <p><label>Code<br><input name="code" inputmode="numeric" autocomplete="one-time-code" maxlength="16" autofocus required style="width:200px;font-size:20px;letter-spacing:.2em"></label></p>
+  <button class="btn" type="submit">Continue</button>
+  <p class="muted" style="margin-top:14px">Lost your phone? Type one of your recovery codes instead (each works once). If you have none left, ask the platform administrator to reset your two-step sign-in.</p>
+</form>
+{% endblock %}

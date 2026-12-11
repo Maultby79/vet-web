@@ -1,0 +1,17 @@
+{% extends "core/base.html" %}
+{% block content %}
+{% include "core/_lifecycle_tabs.html" %}
+<h1>Students with no course</h1>
+<div class="toolbar">{% include "core/_print_buttons.html" with cls=" secondary" label="Print" %}</div>
+<p class="muted" style="margin-top:-8px">Students on the roster with no active enrolment: never enrolled (they need enrolling or removing), or only withdrawn enrolments (they've left VET).</p>
+<div class="tablewrap"><table>
+  <thead><tr><th>Student</th><th>Year</th><th>Kind</th><th>History</th>{% if can_manage %}<th></th>{% endif %}</tr></thead>
+  <tbody>{% for r in rows %}<tr>
+    <td><a href="{% url 'student_detail' r.student.pk %}">{{ r.student.surname }}, {{ r.student.first_name }}</a></td><td>{{ r.student.year_level }}</td>
+    <td><span class="pill{% if r.kind == 'Never enrolled' %} warn2{% endif %}">{{ r.kind }}</span></td><td class="muted">{{ r.details|join:"; " }}</td>
+    {% if can_manage %}<td class="actions"><form method="post" action="{% url 'archive_student' r.student.pk %}" class="inline">{% csrf_token %}
+      <select name="reason" required aria-label="Reason for archiving {{ r.student }}" style="width:auto"><option value="">Reason</option>{% for x in reasons %}<option>{{ x }}</option>{% endfor %}</select>
+      <button class="btn secondary" type="submit">Archive</button></form></td>{% endif %}</tr>
+  {% empty %}<tr><td colspan="5" class="muted">Everyone on the roster has an active enrolment.</td></tr>{% endfor %}</tbody>
+</table></div>
+{% endblock %}

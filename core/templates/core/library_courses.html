@@ -1,0 +1,24 @@
+{% extends "core/base.html" %}
+{% block content %}
+<div class="tabs"><a href="{% url 'entity_list' back %}">← {{ back_label }}</a></div>
+<h1>{{ title }}</h1>
+<p class="muted" style="margin-top:-8px">{{ blurb }}</p>
+<form method="post">{% csrf_token %}
+<div class="tablewrap"><table>
+  <thead><tr><th style="width:60px">Add</th><th style="width:140px">{{ code_head }}</th><th>Name</th>{% if place_inputs %}<th style="width:200px">Suburb</th><th style="width:110px">At our school</th>{% endif %}</tr></thead>
+  <tbody>
+  {% for r in rows %}<tr>
+    <td><input type="checkbox" name="{{ field }}" value="{{ r.key }}" id="c-{{ forloop.counter }}" {% if r.have %}disabled checked{% endif %} aria-label="Add {{ r.name }}"></td>
+    <td><label for="c-{{ forloop.counter }}">{{ r.code }}</label></td>
+    <td{% if r.have %} class="muted"{% endif %}>{{ r.name }}{% if r.have %} (already added){% endif %}</td>
+    {% if place_inputs %}{% if r.have %}<td></td><td></td>{% else %}
+    <td><input type="text" name="suburb__{{ r.key }}" value="{{ r.suburb }}" maxlength="160" aria-label="Suburb for {{ r.name }}" style="width:100%"></td>
+    <td><input type="checkbox" name="local__{{ r.key }}" {% if r.local %}checked{% endif %} aria-label="{{ r.name }} is at our school"></td>{% endif %}{% endif %}
+  </tr>{% empty %}<tr><td colspan="5" class="muted">The starter list is empty.</td></tr>{% endfor %}
+  </tbody>
+</table></div>
+{% if left %}<p><button class="btn" type="submit">Add the ticked {{ noun }}s</button></p>
+{% else %}<p class="muted">You already have every {{ noun }} on the list.</p>{% endif %}
+</form>
+<p class="muted">{{ footer }}</p>
+{% endblock %}

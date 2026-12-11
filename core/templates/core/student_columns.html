@@ -1,0 +1,27 @@
+{% extends "core/base.html" %}
+{% block content %}
+<div class="tabs"><a href="{% url 'student_upload' %}">← Upload a different list</a></div>
+<h1>Match the columns</h1>
+<p class="muted" style="margin-top:-8px">{{ batch.filename }}: {{ n_rows }} row{{ n_rows|pluralize }}. I've guessed which column is which. Check each one, and change any that are wrong. I'll remember your choices for next time.</p>
+{% if problems %}<div class="card" style="border-left:4px solid #c0392b">{% for p in problems %}<div>{{ p }}</div>{% endfor %}</div>{% endif %}
+<form method="post">{% csrf_token %}
+<div class="tablewrap"><table>
+  <thead><tr><th style="width:240px">We need</th><th>Which column in your file?</th></tr></thead>
+  <tbody>
+  {% for f in fields %}<tr>
+    <td><label for="col_{{ f.field }}">{{ f.label }}{% if f.required %} <span class="muted">(needed)</span>{% else %} <span class="muted">(optional)</span>{% endif %}</label></td>
+    <td><select id="col_{{ f.field }}" name="col_{{ f.field }}" style="min-width:280px">
+      <option value="">{% if f.required %}Choose a column…{% else %}Don't import this{% endif %}</option>
+      {% for i, h in headers %}<option value="{{ i }}" {% if f.chosen == i %}selected{% endif %}>{{ h|default:"(no heading)" }}</option>{% endfor %}
+    </select></td>
+  </tr>{% endfor %}
+  </tbody>
+</table></div>
+{% if sample %}<h2>The first few rows of your file</h2>
+<div class="tablewrap"><table>
+  <thead><tr>{% for i, h in headers %}<th>{{ h }}</th>{% endfor %}</tr></thead>
+  <tbody>{% for r in sample %}<tr>{% for c in r %}<td>{{ c }}</td>{% endfor %}</tr>{% endfor %}</tbody>
+</table></div>{% endif %}
+<p style="margin-top:12px"><button class="btn" type="submit">Check and preview</button></p>
+</form>
+{% endblock %}

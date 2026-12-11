@@ -1,0 +1,25 @@
+{% extends "core/base.html" %}
+{% block content %}
+<h1>Check off VASS results</h1>
+<p class="muted" style="margin-top:-8px">Compare with the returned sheet. Tick the results marked as entered (use "Tick all" for a group, then untick any with a problem) and press the button at the bottom.
+Only the "entered in VASS" tick changes. {{ total }} still waiting. If a result is changed later, it goes back on the sheet.</p>
+<p><a class="btn secondary" href="{% url 'vass_results_sheet' %}">Print a sheet</a></p>
+{% if groups %}
+<form method="post">{% csrf_token %}
+{% for g in groups %}
+  <h2>{{ g.heading }}</h2>
+  <div class="tablewrap"><table data-group>
+    <thead><tr><th style="width:110px"><label><input type="checkbox" data-all> Tick all</label></th><th>Student no.</th><th>Name</th><th>Unit</th><th>Result</th><th>VASS code</th></tr></thead>
+    <tbody>{% for r in g.rows %}<tr><td><input type="checkbox" name="results" value="{{ r.pk }}" id="r{{ r.pk }}" aria-label="Entered: {{ r.enrolment.student }} {{ r.unit.unit_code }}"></td><td>{{ r.enrolment.student.student_number }}</td><td><label for="r{{ r.pk }}">{{ r.enrolment.student.surname }}, {{ r.enrolment.student.first_name }}</label></td><td>{{ r.unit.unit_code }}</td><td>{{ r.result_code }}</td><td>{{ r.vass_code }}</td></tr>{% endfor %}</tbody>
+  </table></div>
+{% endfor %}
+<p><button class="btn" type="submit">Tick the selected as entered in VASS</button></p>
+</form>
+<script>
+document.querySelectorAll('table[data-group]').forEach(function (t) {
+  var all = t.querySelector('[data-all]');
+  all.addEventListener('change', function () { t.querySelectorAll('input[name=results]').forEach(function (c) { c.checked = all.checked; }); });
+});
+</script>
+{% else %}<p class="muted">Every result is already ticked as entered in VASS.</p>{% endif %}
+{% endblock %}

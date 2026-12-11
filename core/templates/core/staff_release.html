@@ -1,0 +1,17 @@
+{% extends "core/base.html" %}
+{% block content %}
+<div class="toolbar"><a class="btn secondary" href="{% url 'staff_list' %}">← Staff &amp; access</a></div>
+<h1>Switch on: {{ info.name }}</h1>
+<p>{{ info.blurb }}</p>
+<div class="panel">
+<form method="post">{% csrf_token %}
+  <p><strong>Which roles should get it?</strong><br><span class="muted">Ticked roles are the ones we recommend. Anyone in an unticked role won't see it. You can change this later on the Roles tab, and adjust single people from the People tab.</span></p>
+  {% for key, label, recommended, locked in roles %}
+    <label style="display:block;margin:0 0 6px"><input type="checkbox" name="roles" value="{{ key }}" {% if recommended or locked %}checked{% endif %} {% if locked %}disabled{% endif %}> {{ label }}{% if locked %} <span class="muted">(always)</span>{% endif %}</label>
+  {% endfor %}
+  <p style="margin-top:16px"><label for="why">Why are you switching it on?</label><br>
+  <textarea id="why" name="reason" rows="2" required style="width:100%;max-width:440px"></textarea></p>
+  <button class="btn" type="submit">Switch on</button>
+</form>
+</div>
+{% endblock %}

@@ -1,0 +1,18 @@
+{% extends "core/base.html" %}
+{% block content %}
+<div class="tabs"><a href="{% url 'results_home' %}">← Enter results</a></div>
+<h1>{{ unit.unit_code }} — {{ unit.unit_name }}</h1>
+<p class="muted" style="margin-top:-8px">{{ heading }}. Choose a result for each student, then save. Type C, N or W to jump to it.</p>
+{% if rows %}
+<form method="post">{% csrf_token %}
+<div class="tablewrap"><table>
+  <thead><tr><th>Student no.</th><th>Name</th><th>Year</th><th style="width:150px">Result</th><th>Entered</th></tr></thead>
+  <tbody>{% for r in rows %}<tr><td>{{ r.enrolment.student.student_number }}</td><td>{{ r.enrolment.student.surname }}, {{ r.enrolment.student.first_name }}</td><td>{{ r.enrolment.student.year_level }}</td>
+    <td><select name="r_{{ r.pk }}" aria-label="Result for {{ r.enrolment.student }}">{% for c in codes %}<option value="{{ c }}" {% if r.result_code == c %}selected{% endif %}>{{ c|default:"-" }}</option>{% endfor %}</select></td>
+    <td class="muted">{% if r.date_entered %}{{ r.date_entered|date:"j M Y" }}{% endif %}{% if r.vass_confirmed %} · in VASS{% endif %}</td></tr>{% endfor %}</tbody>
+</table></div>
+<p><button class="btn" type="submit">Save results</button></p>
+</form>
+{% else %}<p class="muted">No active student is doing this unit yet.</p>{% endif %}
+{% if missing %}<p class="muted">Enrolled in this course but not given this unit: {% for e in missing %}<a href="{% url 'enrol_with_units' %}?student={{ e.student.pk }}&offering={{ unit.offering.pk }}&year={{ e.year_of_study }}">{{ e.student }}</a>{% if not forloop.last %}, {% endif %}{% endfor %}.</p>{% endif %}
+{% endblock %}

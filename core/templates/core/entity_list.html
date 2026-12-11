@@ -1,0 +1,36 @@
+{% extends "core/base.html" %}
+{% block content %}
+{% if tabs %}<div class="tabs">{% for k, name in tabs %}<a href="{% url 'entity_list' k %}" class="{% if k == key %}on{% endif %}">{{ name }}</a>{% endfor %}</div>{% endif %}
+<h1>{{ label }}</h1>
+<div class="toolbar">
+  {% if can_edit %}<a class="btn" href="{% url 'entity_new' key %}">Add new</a>{% endif %}
+  {% if can_edit and key == 'providers' %}<a class="btn secondary" href="{% url 'library_providers' %}">Add providers from the list</a>{% endif %}
+  {% if can_edit and key == 'rtos' %}<a class="btn secondary" href="{% url 'library_rtos' %}">Add RTOs from the list</a>{% endif %}
+  {% if can_edit and key == 'courses' %}<a class="btn secondary" href="{% url 'library_courses' %}">Add courses from the list</a>{% endif %}
+  {% if can_edit and key == 'units' %}<a class="btn secondary" href="{% url 'units_paste' %}">Paste a list of units</a> <a class="btn secondary" href="{% url 'units_copy' %}">Copy units from another offering</a> <a class="btn secondary" href="{% url 'units_bulk' %}">Add multiple units</a>{% endif %}
+  {% if can_edit and key == 'students' %}<a class="btn secondary" href="{% url 'student_upload' %}">Upload a student list</a>{% endif %}
+  {% if key == 'students' %}<form method="get"><input type="search" name="q" value="{{ q }}" placeholder="Filter students" style="padding:9px 14px;border:1px solid #cdd6e2;border-radius:999px;font:inherit;width:260px"></form>{% endif %}
+  {% if active_filter %}<span class="chip">{{ active_filter }} <a href="{% url 'entity_list' key %}">clear</a></span>{% endif %}
+  {% if can_delete_all %}<a class="btn secondary" href="{% url 'entity_delete_all' key %}">Delete all…</a>{% endif %}
+  <span class="muted">{{ total }} record{{ total|pluralize }}{% if total > rows|length %} (showing the first {{ rows|length }}){% endif %}</span>
+</div>
+<div class="tablewrap">
+<table>
+  <thead><tr>{% for h in headers %}<th>{{ h }}</th>{% endfor %}<th></th></tr></thead>
+  <tbody>
+  {% for r in rows %}
+    {% if r.group %}<tr class="group"><td colspan="{{ headers|length|add:1 }}">{{ r.group }}</td></tr>{% endif %}
+    <tr>{% for c in r.cells %}<td>{{ c }}</td>{% endfor %}
+    <td class="actions">{% if key == 'students' %}<a href="{% url 'student_detail' r.pk %}">Open</a> {% endif %}{% if can_edit %}<a href="{% url 'entity_edit' key r.pk %}">Edit</a>{% endif %}{% if can_flag %} <a href="{% url 'flag_new' key r.pk %}?next={{ request.get_full_path|urlencode }}">Flag</a>{% endif %}
+      {% if can_withdraw and r.active %}<a href="{% url 'withdraw' r.pk %}">Withdraw</a>{% endif %}
+      {% if can_vass %}
+        {% if r.vass %}<form method="post" action="{% url 'enrolment_vass' r.pk %}" class="inline">{% csrf_token %}<input type="hidden" name="next" value="{{ next }}"><input type="hidden" name="action" value="undo"><input type="text" name="reason" required placeholder="Why undo?" aria-label="Why undo?"><button class="btn secondary" type="submit">Undo</button></form>
+        {% else %}<form method="post" action="{% url 'enrolment_vass' r.pk %}" class="inline">{% csrf_token %}<input type="hidden" name="next" value="{{ next }}"><button class="btn" type="submit">Entered in VASS</button></form>{% endif %}
+      {% endif %}</td></tr>
+  {% empty %}
+    <tr><td colspan="{{ headers|length|add:1 }}" class="muted">Nothing here yet.{% if can_edit and user.can_edit %} Use <strong>Add new</strong>, or import your desktop workbook.{% endif %}</td></tr>
+  {% endfor %}
+  </tbody>
+</table>
+</div>
+{% endblock %}

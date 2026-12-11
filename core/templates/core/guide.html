@@ -1,0 +1,57 @@
+{% extends "core/base.html" %}
+{% block content %}
+<h1>Guide</h1>
+<p class="muted" style="margin-top:-8px">A short tour of how {{ school.name }}'s VET Coordinator works, in plain words.</p>
+
+<h2>What this is</h2>
+<p>One place for your school's VET records: students, enrolments, providers and courses, results, VASS tracking,
+attendance, fees and funding. It replaces the spreadsheets. Your school's records are kept apart from every other
+school's, and no other school can see them.</p>
+
+<h2>If you are the VET Coordinator: first steps</h2>
+<ol>
+  <li><strong>Turn on two-step sign-in</strong> for yourself. After you sign in with your work Google or Microsoft account you
+      type a 6-digit code from an authenticator app on your phone. Keep the ten recovery codes somewhere safe; they are shown once.</li>
+  <li><strong>Add your courses, then your students.</strong> On the Courses, RTOs and Providers pages use <em>Add from the list</em>
+      and tick what you use; add units with <em>Paste a list of units</em>. Then on the Students page choose <em>Upload a student list</em>:
+      any Excel or CSV export from your student system works, and you match its columns once. You always get a preview first, nothing
+      is saved until you confirm, and an upload can be undone from Past uploads.</li>
+  <li><strong>Invite your colleagues</strong> (Admin, Staff &amp; access). You get a link to send them yourself. The system never
+      sends email. A link works for {{ invite_days }} days and shows only to you, once.</li>
+  <li><strong>Choose who sees what.</strong> Each role has a starting set of features, and you can change a role for the whole
+      school or adjust one person. New features stay switched off until you choose who gets them.</li>
+</ol>
+
+<h2>Who can see what</h2>
+<p>Everyone signs in with their own work account and sees only the features their role includes. An assistant principal,
+for example, can look but not change anything. Student concern notes are limited to people you allow. You can deactivate someone
+at any time and they are signed out of everything.</p>
+
+<h2>The change log and reasons</h2>
+<p>Changing or deleting a record asks for a short reason. The change log (Admin, Change log) records who changed what, when,
+and why, including the old and new values, so any change can be explained later.</p>
+
+<h2>Keeping the school's data safe</h2>
+<ul>
+  <li>Sign-in is by invitation only. Nobody can create their own account.</li>
+  <li>The VET Coordinator account needs the authenticator code every sign-in. You can require it for all your staff in Security.</li>
+  <li>If someone loses their phone, you can reset their two-step sign-in (Staff &amp; access, then their name). You can't reset your own;
+      that is done by the platform administrator.</li>
+  <li>Never share a login, and sign out on shared computers. Sessions end by themselves after 8 hours.</li>
+  <li>Emails to students and parents open as drafts in your own email. The system itself never sends email.</li>
+</ul>
+
+<h2>The subscription</h2>
+<p>You are invoiced, and the platform administrator records each renewal. About two weeks before your end date the VET Coordinator sees a
+reminder at the top of every page. Thirty days after the end date, records become read-only: everyone can still sign in, look at
+everything and print or download, but nothing can be changed until it is renewed. Nothing is ever deleted because of an unpaid
+subscription. The current plan and end date are on the Settings page.</p>
+
+<h2>Leaving</h2>
+<p>If your school stops using the system, the platform administrator can give you a full export of your data and then delete
+it from the system. Ask for that at any time.</p>
+
+<h2>Getting help</h2>
+<p>For a lost two-step code on your own account, a problem you can't fix, or anything that looks wrong with your data, contact
+the platform administrator. If you think someone else's data is showing in your school's records, tell them straight away.</p>
+{% endblock %}

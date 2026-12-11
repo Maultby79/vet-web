@@ -1,0 +1,23 @@
+{% extends "core/base.html" %}
+{% block content %}
+<h1>Change log</h1>
+<p class="muted" style="margin-top:-8px">Every change, who made it and why.</p>
+<form method="get" class="toolbar" style="margin:12px 0;align-items:flex-end">
+  <label>From <input type="date" name="from" value="{{ picked.from|date:'Y-m-d' }}"></label>
+  <label>To <input type="date" name="to" value="{{ picked.to|date:'Y-m-d' }}"></label>
+  <label>Kind of record <select name="kind"><option value="">Everything</option>{% for k in kinds %}<option value="{{ k }}" {% if k == picked.kind %}selected{% endif %}>{{ k|capfirst }}</option>{% endfor %}</select></label>
+  <button class="btn" type="submit">Show</button>
+  {% if filtered %}<a class="btn secondary" href="{% url 'audit_log' %}">Clear</a>{% endif %}
+</form>
+<div class="toolbar">{% include "core/_print_buttons.html" with cls=" secondary" label="Print" %}
+  <a class="btn secondary" href="{% url 'audit_export' %}{% if query %}?{{ query }}{% endif %}">Download as Excel</a></div>
+<p class="muted">{{ total }} entr{{ total|pluralize:"y,ies" }}{% if total > limit %} (showing the newest {{ limit }}; the Excel download has up to 5,000){% endif %}{% if picked.from or picked.to %} · {% if picked.from %}from {{ picked.from|date:"j M Y" }}{% endif %}{% if picked.to %} to {{ picked.to|date:"j M Y" }}{% endif %}{% endif %}.</p>
+<div class="tablewrap"><table><thead><tr><th>When</th><th>Who</th><th>What</th><th>Why</th></tr></thead><tbody>
+{% for e in entries %}<tr>
+<td style="white-space:nowrap">{{ e.when|date:"j M Y H:i" }}</td><td>{{ e.user.username|default:"-" }}</td>
+<td>{% if e.model == "import" %}<strong>{{ e.action|capfirst }}</strong> {{ e.summary }}{% else %}<strong>{{ e.action|capfirst }}</strong> {{ e.model }}: {{ e.summary }}{% endif %}
+{% for c in e.changes %}<div class="muted" style="font-size:13px">{{ c.field }}: {% if c.old %}<s>{{ c.old|truncatechars:60 }}</s>{% else %}(empty){% endif %} → {% if c.new %}{{ c.new|truncatechars:60 }}{% else %}(empty){% endif %}</div>{% endfor %}</td>
+<td>{{ e.reason|default:"-" }}</td></tr>
+{% empty %}<tr><td colspan="4" class="muted">No changes recorded yet.</td></tr>{% endfor %}
+</tbody></table></div>
+{% endblock %}

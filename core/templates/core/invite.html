@@ -1,0 +1,8 @@
+{% extends "core/base.html" %}
+{% block content %}
+<h1>Welcome{% if invitee.first_name %}, {{ invitee.first_name }}{% endif %}</h1>
+<p>You've been invited to VET Coordinator. Choose the account you use at school. Once you've signed in this way, that
+account is linked and the invitation can't be used again.</p>
+{% if providers %}{% include "core/sso_buttons.html" %}
+{% else %}<div class="warn">Sign-in isn't configured yet. Ask the administrator.</div>{% endif %}
+{% endblock %}

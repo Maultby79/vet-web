@@ -1,0 +1,74 @@
+{% extends "core/base.html" %}
+{% block content %}
+<div class="toolbar"><a class="btn secondary" href="{% url 'entity_list' 'students' %}">← Student roster</a></div>
+<h1>{{ student.first_name }} {{ student.surname }} <span class="muted" style="font-size:16px;font-weight:500">{{ student.student_number }} · Year {{ student.year_level }}</span></h1>
+
+<div class="panel" style="margin-bottom:20px">
+  <dl class="kv">
+    <dt>Guardian email</dt><dd>{{ student.guardian_email|default:"-" }}</dd>
+    <dt>Student email</dt><dd>{{ student.student_email|default:"-" }}</dd>
+    <dt>USI</dt><dd>{% if student.usi %}{{ student.usi }}{% else %}<span class="pill warn2">Missing</span>{% endif %}</dd>
+  </dl>
+  <p style="margin:16px 0 0">{% if can_edit %}<a class="btn secondary" href="{% url 'entity_edit' 'students' student.pk %}">Edit details</a> {% endif %}<a class="btn secondary" href="{% url 'student_summary' student.pk %}">Printable summary</a></p>
+  {% if can_flag and not can_edit %}<p style="margin:16px 0 0"><a class="btn secondary" href="{% url 'flag_new' 'students' student.pk %}?next={{ request.get_full_path|urlencode }}">Flag something that looks wrong</a></p>{% endif %}
+</div>
+
+{% if rows is not None %}
+<h2>Enrolments</h2>
+<div class="tablewrap"><table><thead><tr><th>Course</th><th>Year of study</th><th>Status</th><th>In VASS</th></tr></thead><tbody>
+{% for r in rows %}<tr><td>{{ r.heading }}</td><td>{{ r.e.year_of_study }}</td>
+<td>{{ r.e.status }}{% if can_withdraw and r.e.status == "Active" %} <a class="btn secondary" href="{% url 'withdraw' r.e.pk %}">Withdraw</a>{% endif %}{% if r.e.status == "Withdrawn" and r.e.withdrawn_date %} <span class="muted">({{ r.e.withdrawn_date|date:"j M Y" }}{% if r.e.withdrawal_reason %}: {{ r.e.withdrawal_reason }}{% endif %})</span>{% endif %}</td>
+<td>{% if r.e.vass_confirmed %}Yes{% else %}<span class="pill warn2">Not yet</span>{% endif %}
+  {% if can_vass %}{% if r.e.vass_confirmed %}<form method="post" action="{% url 'enrolment_vass' r.e.pk %}" class="inline">{% csrf_token %}<input type="hidden" name="next" value="{{ next }}"><input type="hidden" name="action" value="undo"><input type="text" name="reason" required placeholder="Why undo?" aria-label="Why undo?"><button class="btn secondary" type="submit">Undo</button></form>
+  {% else %}<form method="post" action="{% url 'enrolment_vass' r.e.pk %}" class="inline">{% csrf_token %}<input type="hidden" name="next" value="{{ next }}"><button class="btn" type="submit">Entered in VASS</button></form>{% endif %}{% endif %}</td></tr>
+{% empty %}<tr><td colspan="4" class="muted">Not enrolled in anything yet.</td></tr>{% endfor %}
+</tbody></table></div>
+{% endif %}
+
+{% if result_blocks is not None %}
+<h2>Unit results</h2>
+{% if can_enter_results %}<p><a class="btn" href="{% url 'results_student' student.pk %}">Enter results</a> <a class="btn secondary" href="{% url 'enrol_with_units' %}?student={{ student.pk }}">Choose units</a></p>{% endif %}
+{% for b in result_blocks %}
+  <h3 style="margin-bottom:4px">{{ b.heading }} <span class="muted" style="font-weight:500">· {{ b.e.year_of_study }} year · {{ b.e.status }}</span></h3>
+  <div class="tablewrap"><table><thead><tr><th>Unit</th><th>Result</th><th>Entered</th><th>In VASS</th></tr></thead><tbody>
+  {% for r in b.rows %}<tr><td>{{ r.unit }}</td><td>{{ r.result_code|default:"-" }}</td><td>{% if r.date_entered %}{{ r.date_entered|date:"j M Y" }}{% endif %}</td><td>{% if not r.result_code %}{% elif r.vass_confirmed %}Yes{% else %}<span class="pill warn2">Not yet</span>{% endif %}</td></tr>{% endfor %}
+  </tbody></table></div>
+{% empty %}<p class="muted">No units assigned yet.</p>{% endfor %}
+{% endif %}
+
+{% if attendance is not None and attendance %}
+<h2>Attendance</h2>
+<div class="tablewrap"><table><thead><tr><th>Class</th><th class="num">Rolls</th><th class="num">Attendance</th><th>Recent absences, lates and early leaves</th></tr></thead><tbody>
+{% for a in attendance %}<tr><td>{{ a.heading }}</td><td class="num">{{ a.rolls }}</td>
+  <td class="num">{% if a.pct is None %}<span class="muted">no rolls yet</span>{% else %}{{ a.pct }}%{% endif %}</td>
+  <td>{% for r in a.missed %}{{ r.date|date:"j M" }} {{ r.status }}{% if r.note %} ({{ r.note }}){% endif %}{% if not forloop.last %}; {% endif %}{% empty %}<span class="muted">&mdash;</span>{% endfor %}</td></tr>{% endfor %}</tbody></table></div>
+{% endif %}
+
+{% if notes is not None %}
+<h2>Notes</h2>
+{% if can_note %}<p><a class="btn" href="{% url 'note_new' student.pk %}">Add a note</a></p>{% endif %}
+{% for n in notes %}
+<div class="panel note" style="margin-bottom:12px">
+  <div class="toolbar" style="margin-bottom:6px">
+    <strong>{{ n.date|date:"j M Y" }}</strong>
+    <span class="pill">{{ n.get_source_display }}{% if n.provider %}: {{ n.provider.name }}{% endif %}</span>
+    {% if n.category %}<span class="pill warn2">{{ n.get_category_display }}</span>{% endif %}
+    {% if n.parent_contacted %}<span class="pill">Parent contacted</span>{% endif %}
+    {% if n.student_contacted %}<span class="pill">Student contacted</span>{% endif %}
+    <span class="muted" style="margin-left:auto">{{ n.created_by.username|default:"" }}</span>
+    {% if can_note %}<a href="{% url 'note_edit' student.pk n.pk %}">Edit</a>{% endif %}
+  </div>
+  <div style="white-space:pre-wrap">{{ n.text }}</div>
+</div>
+{% empty %}<p class="muted">No notes yet.</p>{% endfor %}
+{% endif %}
+
+{% if history is not None %}
+<h2>Recent changes to this student</h2>
+<div class="tablewrap"><table><tbody>
+{% for e in history %}<tr><td style="white-space:nowrap">{{ e.when|date:"j M Y H:i" }}</td><td>{{ e.user.username|default:"-" }}</td>
+<td>{{ e.action|capfirst }}{% for c in e.changes %}<div class="muted" style="font-size:13px">{{ c.field }}: {{ c.old|default:"(empty)" }} → {{ c.new|default:"(empty)" }}</div>{% endfor %}</td><td>{{ e.reason|default:"-" }}</td></tr>
+{% empty %}<tr><td class="muted">No changes recorded.</td></tr>{% endfor %}
+</tbody></table></div>
+{% endif %}
+{% endblock %}

@@ -1,0 +1,11 @@
+{% extends "core/base.html" %}
+{% block content %}
+<h1>This school is read-only</h1>
+<div class="panel">
+  <p>That change wasn't saved. {{ school.name }}'s subscription ended on <strong>{{ info.ends|date:"j F Y" }}</strong>, so its records can be
+  looked at, printed and downloaded, but nothing can be added, changed or deleted until it is renewed.</p>
+  <p><strong>Nothing has been deleted.</strong> All of your school's records are exactly as they were.</p>
+  <p>{% if coordinator %}As VET Coordinator, please contact the platform administrator to renew.{% else %}Please ask your VET Coordinator to arrange renewal with the platform administrator.{% endif %}</p>
+  <p><a class="btn" href="{% url 'home' %}">Back to the dashboard</a></p>
+</div>
+{% endblock %}

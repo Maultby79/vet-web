@@ -1,0 +1,26 @@
+{% extends "core/base.html" %}
+{% block content %}
+<div style="display:flex;justify-content:space-between;align-items:flex-start;gap:16px;flex-wrap:wrap">
+  <div><h1>VASS deadlines</h1>
+  <p class="muted" style="margin-top:-8px">Dates by which results need to be in. VCAA's dates change every year, so none is built in: the VET Coordinator enters this year's.
+  {% if see_units %}A result is needed for every core unit and for each elective the student is doing.{% endif %}</p></div>
+  <div class="toolbar">{% if can_edit %}<a class="btn" href="{% url 'deadline_new' %}">Add a deadline</a>{% endif %}</div>
+</div>
+{% for s in statuses %}
+  <div class="tablewrap" style="padding:14px 18px;margin-bottom:14px">
+    <div style="display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap">
+      <div><strong>{{ s.deadline.label }}</strong> <span class="muted">· {{ s.deadline.due_date|date:"j F Y" }} · {{ s.applies }}</span>
+        {% if s.deadline.note %}<div class="muted">{{ s.deadline.note }}</div>{% endif %}</div>
+      <div>{% if see_units %}{% if s.outstanding == 0 and s.required %}<span class="pill">All results entered</span>
+        {% elif s.overdue %}<span class="pill warn2">Overdue by {{ s.days|cut:"-" }} day{{ s.days|cut:"-"|pluralize }}: {{ s.outstanding }} missing</span>
+        {% elif s.required %}<span class="pill warn2">{{ s.outstanding }} missing</span>{% else %}<span class="pill">Nothing required</span>{% endif %}{% endif %}
+        {% if s.days >= 0 %}<span class="muted"> {{ s.days }} day{{ s.days|pluralize }} to go</span>{% endif %}
+        {% if can_edit %}<a class="btn secondary" href="{% url 'deadline_edit' s.deadline.pk %}">Edit</a>{% endif %}</div>
+    </div>
+    {% if see_units %}<p class="muted" style="margin:6px 0 0">{{ s.entered }} of {{ s.required }} results entered.</p>
+    {% if s.missing %}<details><summary>Show the {{ s.missing|length }} still missing</summary>
+      <ul>{% for name, code in s.missing|slice:":200" %}<li>{{ name }}: {{ code }}</li>{% endfor %}</ul>
+      {% if s.missing|length > 200 %}<p class="muted">And {{ s.missing|length|add:"-200" }} more.</p>{% endif %}</details>{% endif %}{% endif %}
+  </div>
+{% empty %}<p class="muted">No deadlines yet.{% if can_edit %} Add the ones VCAA has set for this year.{% endif %}</p>{% endfor %}
+{% endblock %}

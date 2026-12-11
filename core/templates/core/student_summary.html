@@ -1,0 +1,29 @@
+{% extends "core/base.html" %}
+{% block content %}
+<div class="toolbar"><a class="btn secondary" href="{% url 'student_detail' student.pk %}">← {{ student.first_name }} {{ student.surname }}</a>
+  {% include "core/_print_buttons.html" with cls="" label="Print" %}</div>
+<h1>{{ student.first_name }} {{ student.surname }}</h1>
+<p class="muted" style="margin-top:-8px">Student number {{ student.student_number }} · Year {{ student.year_level }}</p>
+{% if show_enrolments %}
+<h2>Courses</h2>
+<div class="tablewrap"><table><thead><tr><th>Course</th><th>Year of study</th><th>Status</th><th>In VASS</th></tr></thead><tbody>
+{% for r in enrolments %}<tr><td>{{ r.heading }}</td><td>{{ r.e.year_of_study }}</td><td>{{ r.e.status }}</td><td>{% if r.e.vass_confirmed %}Yes{% else %}Not yet{% endif %}</td></tr>
+{% empty %}<tr><td colspan="4" class="muted">Not enrolled in anything.</td></tr>{% endfor %}
+</tbody></table></div>
+{% endif %}
+{% if blocks %}
+<h2>Unit results</h2>
+{% for b in blocks %}
+<h3 style="margin-bottom:4px">{{ b.heading }}</h3>
+<div class="tablewrap"><table><thead><tr><th>Unit</th><th>Result</th><th>Entered</th></tr></thead><tbody>
+{% for r in b.rows %}<tr><td>{{ r.unit }}</td><td>{{ r.result_code|default:"not yet" }}</td><td>{% if r.date_entered %}{{ r.date_entered|date:"j M Y" }}{% endif %}</td></tr>{% endfor %}
+</tbody></table></div>
+{% endfor %}
+{% endif %}
+{% if attendance %}
+<h2>Attendance</h2>
+<div class="tablewrap"><table><thead><tr><th>Class</th><th class="num">Rolls</th><th class="num">Attendance</th></tr></thead><tbody>
+{% for a in attendance %}<tr><td>{{ a.heading }}</td><td class="num">{{ a.rolls }}</td><td class="num">{% if a.pct is None %}-{% else %}{{ a.pct }}%{% endif %}</td></tr>{% endfor %}
+</tbody></table></div>
+{% endif %}
+{% endblock %}

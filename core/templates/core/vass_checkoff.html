@@ -1,0 +1,21 @@
+{% extends "core/base.html" %}
+{% block content %}
+<h1>Check off VASS entries</h1>
+<p class="muted" style="margin-top:-8px">Tick the enrolments the VASS administrator marked as entered on their printed sheet, then press the button at the bottom.
+Only the "entered in VASS" tick changes, and each one is written to the change log. {{ total }} still waiting.</p>
+<p><a class="btn secondary" href="{% url 'vass_sheet' %}">Print a sheet</a></p>
+{% if groups %}
+<form method="post">{% csrf_token %}
+{% for g in groups %}
+  <h2>{{ g.heading }}</h2>
+  <div class="tablewrap"><table>
+    <thead><tr><th style="width:60px">Entered</th><th>Student no.</th><th>Name</th><th>Year</th><th>USI</th><th>Study year</th><th>What to do</th></tr></thead>
+    <tbody>
+    {% for e in g.rows %}<tr><td><input type="checkbox" name="enrolments" value="{{ e.pk }}" id="e{{ e.pk }}" aria-label="Entered: {{ e.student }}"></td><td>{{ e.student.student_number }}</td><td><label for="e{{ e.pk }}">{{ e.student.surname }}, {{ e.student.first_name }}</label></td><td>{{ e.student.year_level }}</td><td>{{ e.student.usi }}</td><td>{{ e.year_of_study }}</td><td>{{ e.vass_update_reason|default:"New enrolment" }}</td></tr>{% endfor %}
+    </tbody>
+  </table></div>
+{% endfor %}
+<p><button class="btn" type="submit">Tick the selected as entered in VASS</button></p>
+</form>
+{% else %}<p class="muted">Everything is already ticked as entered in VASS.</p>{% endif %}
+{% endblock %}

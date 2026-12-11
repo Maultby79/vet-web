@@ -1,0 +1,22 @@
+{% extends "core/base.html" %}
+{% block content %}
+<div style="display:flex;justify-content:space-between;align-items:flex-start;gap:16px;flex-wrap:wrap">
+  <div><h1>At-risk students</h1>
+  <p class="muted" style="margin-top:-8px">{{ students }} student{{ students|pluralize }}. A student shows here for attendance under {{ levels.risk_attendance_alone }}%
+    {% if sees_notes %}(or under {{ levels.risk_attendance_with_concern }}% with a concern note from the last {{ levels.risk_concern_weeks }} weeks){% endif %}
+    once {{ levels.risk_min_sessions }} rolls have been taken{% if levels.risk_no_results %}, or for having no results while classmates do{% endif %}.</p></div>
+  <div class="toolbar">{% include "core/_print_buttons.html" with cls=" secondary" label="Print" %}
+    <a class="btn secondary" href="{% url 'at_risk_export' %}">Download as Excel</a>
+    {% if can_set %}<a class="btn secondary" href="{% url 'at_risk_settings' %}">Change the levels</a>{% endif %}</div>
+</div>
+<div class="tablewrap"><table>
+  <thead><tr><th>Student</th><th>Class</th><th class="num">Attendance</th><th>Why</th>{% if sees_notes %}<th>Recent concern notes</th>{% endif %}</tr></thead>
+  <tbody>{% for r in rows %}<tr>
+    <td><a href="{% url 'student_detail' r.e.student.pk %}">{{ r.e.student.surname }}, {{ r.e.student.first_name }}</a></td>
+    <td>{{ r.heading }}</td>
+    <td class="num">{% if r.pct is None %}&mdash;{% else %}{{ r.pct }}% <span class="muted">of {{ r.rolls }}</span>{% endif %}</td>
+    <td>{% for why in r.reasons %}{{ why }}{% if not forloop.last %}<br>{% endif %}{% endfor %}</td>
+    {% if sees_notes %}<td>{{ r.concerns|join:", " }}</td>{% endif %}</tr>
+  {% empty %}<tr><td colspan="5" class="muted">No one is at risk by these levels.</td></tr>{% endfor %}</tbody>
+</table></div>
+{% endblock %}

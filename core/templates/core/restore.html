@@ -1,0 +1,28 @@
+{% extends "core/base.html" %}
+{% block content %}
+<h1>Restore from a backup</h1>
+<div class="card" style="max-width:680px">
+  {% if blockers %}
+    <div class="warn" style="margin-top:0"><strong>This school already has records, so a backup can't be loaded.</strong>
+      It has {% for k, n in blockers.items %}{{ n }} {{ k }}{% if not forloop.last %}, {% endif %}{% endfor %}.
+      A restore never mixes with or replaces existing records. To start again from a backup, ask your platform administrator
+      to empty the school first (your login, two-step sign-in and change log are kept).</div>
+  {% else %}
+    <p style="margin-top:0">This school is empty, so a backup can be loaded into it. Everything in the file comes back:
+      students, enrolments, results, attendance, notes, settings and the change log.</p>
+    <ul>
+      <li>Staff come back without a sign-in. You'll invite each person again from <em>Staff &amp; access</em>.</li>
+      <li>You keep your own login.</li>
+      <li>All or nothing: if anything is wrong with the file, nothing is changed.</li>
+    </ul>
+    <form method="post" enctype="multipart/form-data" autocomplete="off">{% csrf_token %}
+      <p><label>The backup file (ends in .vetbackup)<br><input type="file" name="file" accept=".vetbackup" required></label></p>
+      <p><label>The password you chose when you made it<br>
+        <input type="password" name="password" required autocomplete="off" style="width:100%;max-width:360px"></label></p>
+      <p><label style="font-weight:400"><input type="checkbox" name="understood"> I understand this loads the backup into <strong>{{ user.school.name }}</strong>.</label></p>
+      <button class="btn" type="submit">Restore</button>
+    </form>
+  {% endif %}
+</div>
+<p style="margin-top:18px"><a href="{% url 'backup' %}">Back up my data</a></p>
+{% endblock %}

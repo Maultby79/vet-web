@@ -1,0 +1,35 @@
+{% extends "core/base.html" %}
+{% block content %}
+<div style="display:flex;justify-content:space-between;align-items:flex-start;gap:16px;flex-wrap:wrap">
+  <div><h1>Fees checklist</h1>
+  <p class="muted" style="margin-top:-8px">Every active enrolment, in provider and course order so it lines up with an invoice.
+  {{ done }} of {{ total }} ticked as fees organised.{% if can_tick %} Tick the students whose fees are organised, then press Save.{% endif %}</p></div>
+  <div class="toolbar">{% include "core/_print_buttons.html" with cls=" secondary" label="Print" %}
+    <a class="btn secondary" href="{% url 'fees_export' %}">Download as Excel</a></div>
+</div>
+<form method="get" class="toolbar" style="margin:12px 0">
+  <label>Provider <select name="provider" onchange="this.form.submit()"><option value="">All providers</option>
+    {% for p in providers %}<option value="{{ p }}" {% if p == provider %}selected{% endif %}>{{ p }}</option>{% endfor %}</select></label>
+  <label>Show <select name="show" onchange="this.form.submit()">
+    <option value="all" {% if show == 'all' %}selected{% endif %}>Everyone</option>
+    <option value="todo" {% if show == 'todo' %}selected{% endif %}>Not yet organised</option></select></label>
+  <noscript><button class="btn secondary" type="submit">Show</button></noscript>
+  <span class="muted">{{ shown }} shown</span>
+</form>
+<form method="post" action="{% url 'fees_save' %}">{% csrf_token %}
+<input type="hidden" name="back" value="{{ request.get_full_path }}">
+{% for g in groups %}
+<h3 style="margin:18px 0 6px">{{ g.provider }} <span class="muted">&mdash; {{ g.course }}</span></h3>
+<div class="tablewrap"><table>
+  <thead><tr><th>Student ID</th><th>Student</th><th>Year level</th><th>Fees organised</th></tr></thead>
+  <tbody>{% for r in g.rows %}<tr>
+    <td>{{ r.student.student_number }}</td>
+    <td>{% if 'view_students' in user.caps %}<a href="{% url 'student_detail' r.student.pk %}">{{ r.student.surname }}, {{ r.student.first_name }}</a>{% else %}{{ r.student.surname }}, {{ r.student.first_name }}{% endif %}</td>
+    <td>{{ r.student.year_level }}</td>
+    <td>{% if can_tick %}<input type="hidden" name="shown" value="{{ r.e.pk }}"><label><input type="checkbox" name="ticked" value="{{ r.e.pk }}" {% if r.tick %}checked{% endif %}> {% if r.tick %}<span class="muted">{{ r.tick.ticked_on|date:"d/m/Y" }}{% if r.tick.ticked_by %} &middot; {{ r.tick.ticked_by.get_username }}{% endif %}</span>{% endif %}</label>
+      {% else %}{% if r.tick %}&#10003; <span class="muted">{{ r.tick.ticked_on|date:"d/m/Y" }}</span>{% else %}<span class="muted">&mdash;</span>{% endif %}{% endif %}</td></tr>{% endfor %}</tbody>
+</table></div>
+{% empty %}<p class="muted">{% if show == 'todo' %}Everyone shown has been ticked off.{% else %}No active enrolments.{% endif %}</p>{% endfor %}
+{% if can_tick and groups %}<p style="margin-top:16px"><button class="btn" type="submit">Save ticks</button></p>{% endif %}
+</form>
+{% endblock %}

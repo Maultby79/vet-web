@@ -1,0 +1,25 @@
+{% extends "core/base.html" %}
+{% block content %}
+<h1>Bus numbers - {{ scope }}</h1>
+<p class="muted">Students travelling to each place, by day and session. A place is a provider, its campus if the class is at one, and its suburb, so the numbers build themselves from your Providers and Campuses. Active enrolments at providers that aren't marked local only.
+{% if cluster_view %}Counts only - no student details are visible here.{% endif %}</p>
+{% if cluster_view and not_sharing %}
+  <div class="warn">Not yet sharing numbers: {% for s in not_sharing %}{{ s.name }}{% if not forloop.last %}, {% endif %}{% endfor %}.</div>
+{% endif %}
+{% for slot in table.slots %}
+  <h2>{{ slot.label }}</h2>
+  <table>
+    <thead><tr><th>Where</th>{% for s in table.schools %}<th class="num">{{ s.name }}</th>{% endfor %}<th class="num">Total travelling</th></tr></thead>
+    <tbody>
+    {% for r in slot.rows %}
+      <tr><td>{{ r.destination }}{% if r.unmapped and 'edit_records' in user.caps %} <span class="muted">- fix in Providers</span>{% endif %}</td>
+        {% for c in r.counts %}<td class="num">{{ c|default:"" }}</td>{% endfor %}<td class="num">{{ r.total }}</td></tr>
+    {% endfor %}
+      <tr class="total"><td>All places</td>{% for t in slot.school_totals %}<td class="num">{{ t }}</td>{% endfor %}<td class="num">{{ slot.total }}</td></tr>
+    </tbody>
+  </table>
+{% empty %}
+  <p class="muted">No bus travel to show yet.</p>
+{% endfor %}
+<p class="toolbar">{% include "core/_print_buttons.html" with cls=" secondary" label="Print" %}</p>
+{% endblock %}

@@ -1,0 +1,22 @@
+{% extends "core/base.html" %}
+{% block content %}
+<div style="display:flex;justify-content:space-between;align-items:flex-start;gap:16px;flex-wrap:wrap">
+  <div><h1>Bus runs by timeslot</h1>
+  <p class="muted" style="margin-top:-8px">The number for each timeslot is <strong>different students</strong>, not class places, so a student in two classes at the same time is counted once. Active students at non-local providers on a weekday.</p></div>
+  <div class="toolbar"><a class="btn secondary" href="{% url 'timetable' %}">Weekly timetable</a>
+    {% include "core/_print_buttons.html" with cls=" secondary" label="Print" %}
+    <a class="btn secondary" href="{% url 'bus_runs_export' %}">Download as Excel</a></div>
+</div>
+{% if not_counted %}<div class="warn"><strong>Not counted:</strong> these external classes have active students but no weekday set, so the numbers below are short until it is fixed:
+  {% for n in not_counted %}{{ n.heading }} ({{ n.students }} student{{ n.students|pluralize }}){% if not forloop.last %}; {% endif %}{% endfor %}.</div>{% endif %}
+{% for s in slots %}
+<h2>{{ s.label }} <span class="muted">&mdash; {{ s.students }} student{{ s.students|pluralize }}</span>{% if s.double_booked %} <span class="pill warn2">{{ s.double_booked }} double-booked</span>{% endif %}</h2>
+{% if can_email %}<p><a class="btn secondary" href="{% url 'email_page' %}?group=bus_slot&amp;value={{ s.slot|urlencode }}">Email these students</a></p>{% endif %}
+<div class="tablewrap"><table>
+  <thead><tr><th>Destination</th><th>Class</th><th class="num">Students</th><th>Who</th></tr></thead>
+  <tbody>{% for d in s.destinations %}{% for c in d.classes %}<tr>
+    <td>{% if forloop.first %}<strong>{{ d.name }}</strong> <span class="muted">({{ d.students }})</span>{% endif %}</td>
+    <td>{{ c.heading }}</td><td class="num">{{ c.count }}</td><td>{{ c.names|join:"; " }}{% if can_email %} <a href="{% url 'email_page' %}?group=class&amp;value={{ c.pk }}">Email this class</a>{% endif %}</td></tr>{% endfor %}{% endfor %}</tbody>
+</table></div>
+{% empty %}<p class="muted">No bus travel to show yet.</p>{% endfor %}
+{% endblock %}

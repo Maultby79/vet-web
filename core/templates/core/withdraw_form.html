@@ -1,0 +1,12 @@
+{% extends "core/base.html" %}
+{% block content %}
+<h1>Withdraw {{ e.student }}</h1>
+<p class="muted" style="margin-top:-8px">{{ heading }} · {{ e.year_of_study }} year</p>
+<p>This marks the enrolment as withdrawn with the date and reason, and adds a note to the student's record.
+{% if e.vass_confirmed %}It was already entered in VASS, so it will go back on the VASS sheet as "withdraw in VASS".{% endif %}</p>
+<form method="post">{% csrf_token %}
+  {{ form.as_p }}
+  <button class="btn danger" type="submit">Withdraw the student</button>
+  <a class="btn secondary" href="{% url 'student_detail' e.student_id %}">Cancel</a>
+</form>
+{% endblock %}

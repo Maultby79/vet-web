@@ -1,0 +1,36 @@
+{% extends "core/base.html" %}
+{% block content %}
+<h1>Fill in student emails</h1>
+<p class="muted" style="margin-top:-8px">{{ have }} of {{ total }} students have a student email on file. This works out the missing ones from your school's pattern. An address already on file is never replaced.</p>
+{% if error %}<div class="warn">{{ error }}</div>{% endif %}
+<form method="get" class="card" style="max-width:720px;margin-bottom:16px">
+  <p><label>Pattern<br><input type="text" name="pattern" value="{{ pattern }}" maxlength="120" style="max-width:520px"></label>
+  <span class="helptext">Use {% for p in placeholders %}<code>{{ p }}</code>{% if not forloop.last %}, {% endif %}{% endfor %}. Example: <code>{surname}{initial}{yy}@school.vic.edu.au</code> gives jenningsm28@school.vic.edu.au.</span></p>
+  <div class="toolbar"><label>Cut surnames to (0 = whole) <input type="number" name="max_surname" value="{{ max_surname }}" min="0" max="30" style="width:80px"></label>
+    <label>School year <input type="number" name="year" value="{{ year }}" min="2000" max="2100" style="width:100px"></label>
+    <button class="btn secondary" type="submit">Check this pattern</button></div>
+</form>
+{% if compared %}<p>This pattern matches <strong>{{ matches }} of {{ compared }}</strong> addresses already on file ({{ pct }}%).
+  {% if misses %}<details><summary>Where it differs</summary><ul>{% for m in misses %}<li>{{ m }}</li>{% endfor %}{% if more_misses %}<li class="muted">and {{ more_misses }} more</li>{% endif %}</ul></details>{% endif %}</p>
+{% else %}<p class="muted">There are no addresses on file yet to check the pattern against.</p>{% endif %}
+
+{% if rows %}
+<form method="post">{% csrf_token %}
+<input type="hidden" name="pattern" value="{{ pattern }}"><input type="hidden" name="max_surname" value="{{ max_surname }}"><input type="hidden" name="year" value="{{ year }}">
+<div class="tablewrap"><table><thead><tr><th></th><th>Student</th><th>Year</th><th>Suggested address</th><th>Check</th></tr></thead><tbody>
+{% for r in rows %}<tr>
+  <td>{% if r.email %}<input type="checkbox" name="fill" value="{{ r.s.pk }}" {% if not r.flag %}checked{% endif %}>{% endif %}</td>
+  <td>{{ r.s.student_number }} &middot; {{ r.s.surname }}, {{ r.s.first_name }}</td><td>{{ r.s.year_level }}</td>
+  <td>{% if r.email %}<input type="text" name="email_{{ r.s.pk }}" value="{{ r.email }}" maxlength="254" style="max-width:340px">{% else %}<span class="muted">&mdash;</span>{% endif %}</td>
+  <td>{% if r.flag %}<span class="pill warn2">{{ r.flag }}</span>{% endif %}</td></tr>{% endfor %}</tbody></table></div>
+{% if more %}<p class="muted">{{ more }} more not shown.</p>{% endif %}
+<p style="margin-top:14px"><label>Why are you doing this?<br><input type="text" name="reason" maxlength="300" style="max-width:440px" required placeholder="e.g. Filled missing emails for 2027"></label></p>
+<button class="btn" type="submit" name="step" value="fill">Fill in the ticked addresses</button>
+<button class="btn secondary" type="submit" name="step" value="pattern">Remember this pattern</button>
+</form>
+{% else %}<p class="muted">Every student already has an email address.</p>
+<form method="post" class="card" style="max-width:520px">{% csrf_token %}
+<input type="hidden" name="pattern" value="{{ pattern }}"><input type="hidden" name="max_surname" value="{{ max_surname }}"><input type="hidden" name="year" value="{{ year }}">
+<p><label>Why are you changing the pattern?<br><input type="text" name="reason" maxlength="300" required></label></p>
+<button class="btn secondary" type="submit" name="step" value="pattern">Remember this pattern</button></form>{% endif %}
+{% endblock %}

@@ -1,0 +1,33 @@
+{% extends "core/base.html" %}
+{% block content %}
+<div style="display:flex;justify-content:space-between;align-items:flex-start;gap:16px;flex-wrap:wrap">
+  <div><h1>Class lists</h1>
+  <p class="muted" style="margin-top:-8px">Active students in each class. {{ total }} place{{ total|pluralize }} shown.</p></div>
+  <div class="toolbar">{% if 'view_schedule' in user.caps %}<a class="btn secondary" href="{% url 'enrolment_schedule' %}">Enrolment schedule</a>{% endif %}
+    {% include "core/_print_buttons.html" with cls=" secondary" label="Print" %}
+    <a class="btn secondary" href="{% url 'class_list_export' %}">Download all as Excel</a></div>
+</div>
+{% if summary %}
+<h2 style="margin:16px 0 6px">Summary <span class="muted">({{ all_students }} student{{ all_students|pluralize }} in total)</span></h2>
+<div class="tablewrap"><table>
+  <thead><tr><th>Provider</th><th>Class</th><th style="text-align:right">Students</th></tr></thead>
+  {% for g in summary %}<tbody>
+    <tr style="font-weight:600"><td>{{ g.provider.name }}{% if g.provider.is_local %} <span class="muted">(at our school)</span>{% endif %}</td><td>All classes</td>
+      <td style="text-align:right">{{ g.students }}</td></tr>
+    {% for c in g.classes %}<tr><td></td><td><a href="?offering={{ c.o.pk }}">{{ c.heading }}</a></td><td style="text-align:right">{{ c.rows|length }}</td></tr>{% endfor %}
+  </tbody>{% endfor %}
+</table></div>
+<p class="muted">The provider line counts each student once, even if they are in more than one of its classes.{% if pick %} <a href="{% url 'class_list' %}">Show all classes below</a>.{% endif %}</p>
+{% endif %}
+<form method="get" class="toolbar" style="margin:12px 0"><label>Class <select name="offering" onchange="this.form.submit()">
+  <option value="">All classes</option>{% for c in choices %}<option value="{{ c.o.pk }}" {% if c.o.pk == pick %}selected{% endif %}>{{ c.heading }}</option>{% endfor %}</select></label>
+  <noscript><button class="btn secondary" type="submit">Show</button></noscript></form>
+{% for c in shown %}
+<h3 style="margin:18px 0 6px">{{ c.heading }} <span class="muted">({{ c.rows|length }})</span></h3>
+<div class="tablewrap"><table>
+  <thead><tr><th>Student ID</th><th>Student</th><th>Year level</th><th>Year of study</th><th>Scored</th></tr></thead>
+  <tbody>{% for e in c.rows %}<tr><td>{{ e.student.student_number }}</td><td><a href="{% url 'student_detail' e.student.pk %}">{{ e.student.surname }}, {{ e.student.first_name }}</a></td>
+    <td>{{ e.student.year_level }}</td><td>{{ e.year_of_study }}</td><td>{{ e.scored }}</td></tr>{% endfor %}</tbody>
+</table></div>
+{% empty %}<p class="muted">No active students in any class.</p>{% endfor %}
+{% endblock %}

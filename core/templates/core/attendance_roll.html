@@ -1,0 +1,27 @@
+{% extends "core/base.html" %}
+{% block content %}
+<p><a href="{% url 'attendance_home' %}">&larr; All classes</a></p>
+<h1 style="font-size:22px">{{ heading }}</h1>
+<form method="get" class="toolbar" style="margin:8px 0 14px">
+  <label>Date <input type="date" name="date" value="{{ on|date:'Y-m-d' }}" max="{{ today|date:'Y-m-d' }}"></label>
+  <button class="btn secondary" type="submit">Go to this date</button>
+  <span class="muted">{% if taken %}A roll was already taken on this date{% if can_take %}; saving will correct it{% endif %}.{% else %}No roll taken on this date yet.{% endif %}</span>
+</form>
+<form method="post">{% csrf_token %}<input type="hidden" name="date" value="{{ on|date:'Y-m-d' }}">
+<div class="tablewrap"><table>
+  <thead><tr><th>Student</th><th>{{ on|date:"D j M" }}</th><th>Note</th><th class="num">Attendance so far</th></tr></thead>
+  <tbody>{% for r in rows %}<tr>
+    <td>{{ r.e.student.student_number }} &middot; {{ r.e.student.surname }}, {{ r.e.student.first_name }}</td>
+    <td>{% if can_take %}<select name="status_{{ r.e.pk }}" style="max-width:150px">{% for v, label in statuses %}<option value="{{ v }}" {% if v == r.status %}selected{% endif %}>{{ label }}</option>{% endfor %}</select>{% else %}{{ r.status }}{% endif %}</td>
+    <td>{% if can_take %}<input type="text" name="note_{{ r.e.pk }}" value="{{ r.note }}" maxlength="200" placeholder="Optional" style="max-width:260px">{% else %}{{ r.note }}{% endif %}</td>
+    <td class="num">{% if r.pct is None %}<span class="muted">no rolls yet</span>{% else %}{{ r.pct }}% <span class="muted">of {{ r.rolls }}</span>{% endif %}</td></tr>{% endfor %}</tbody>
+</table></div>
+{% if can_take %}<p style="margin-top:14px"><button class="btn" type="submit">Save roll for {{ on|date:"j M Y" }}</button></p>{% endif %}
+</form>
+{% if past %}<h2>Rolls taken for this class</h2>
+<div class="tablewrap"><table><thead><tr><th>Date</th><th class="num">Students</th><th class="num">Absent</th><th></th></tr></thead><tbody>
+{% for d in past %}<tr><td>{{ d.date|date:"D j M Y" }}</td><td class="num">{{ d.n }}</td><td class="num">{{ d.absent }}</td>
+  <td class="actions"><a href="?date={{ d.date|date:'Y-m-d' }}">Open</a>
+  {% if can_take %}<form method="post" action="{% url 'attendance_roll_delete' offering.pk yos %}" class="inline">{% csrf_token %}<input type="hidden" name="date" value="{{ d.date|date:'Y-m-d' }}"><input type="text" name="reason" placeholder="Why remove it?" required><button class="btn secondary" type="submit">Remove</button></form>{% endif %}</td></tr>{% endfor %}
+</tbody></table></div>{% endif %}
+{% endblock %}

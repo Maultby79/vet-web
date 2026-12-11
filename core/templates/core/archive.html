@@ -1,0 +1,20 @@
+{% extends "core/base.html" %}
+{% block content %}
+{% include "core/_lifecycle_tabs.html" %}
+<h1>Archive</h1>
+<p class="muted" style="margin-top:-8px">Nothing is deleted when a student leaves or the year rolls over: the records are kept here, out of every list, count and report, and can be restored.</p>
+<h2>Archived students</h2>
+<div class="tablewrap"><table>
+  <thead><tr><th>Student</th><th>Number</th><th>Archived</th><th>Why</th><th class="num">Enrolments</th>{% if can_manage %}<th></th>{% endif %}</tr></thead>
+  <tbody>{% for s in students %}<tr><td>{{ s.surname }}, {{ s.first_name }}</td><td>{{ s.student_number }}</td><td>{{ s.archived_date|date:"j M Y" }}</td><td>{{ s.archive_reason }}</td><td class="num">{{ s.n_enrolments }}</td>
+    {% if can_manage %}<td class="actions"><form method="post" action="{% url 'restore_student' s.pk %}" class="inline">{% csrf_token %}<button class="btn secondary" type="submit">Restore</button></form></td>{% endif %}</tr>
+  {% empty %}<tr><td colspan="6" class="muted">No archived students.</td></tr>{% endfor %}</tbody>
+</table></div>
+<h2>Archived enrolments of students still on the roster</h2>
+<div class="tablewrap"><table>
+  <thead><tr><th>Student</th><th>Class</th><th>Study year</th><th>Archived</th><th>Why</th>{% if can_manage %}<th></th>{% endif %}</tr></thead>
+  <tbody>{% for e in loose %}<tr><td>{{ e.student.surname }}, {{ e.student.first_name }}</td><td>{{ e.heading }}</td><td>{{ e.year_of_study }}</td><td>{{ e.archived_date|date:"j M Y" }}</td><td>{{ e.archive_reason }}</td>
+    {% if can_manage %}<td class="actions"><form method="post" action="{% url 'restore_enrolment' e.pk %}" class="inline">{% csrf_token %}<button class="btn secondary" type="submit">Restore</button></form></td>{% endif %}</tr>
+  {% empty %}<tr><td colspan="6" class="muted">None.</td></tr>{% endfor %}</tbody>
+</table></div>
+{% endblock %}

@@ -1,0 +1,14 @@
+{% extends "core/base.html" %}
+{% block content %}
+<h1>At-risk levels</h1>
+<p class="muted" style="margin-top:-8px">Choose when a student shows on the at-risk report. These are your school's own levels.</p>
+<form method="post" class="card" style="max-width:640px">{% csrf_token %}
+  {% if error %}<p style="color:#b00020">{{ error }}</p>{% endif %}
+  {% for f in fields %}<p><label>{{ f.label }} ({{ f.unit }})<br><input type="number" name="{{ f.key }}" value="{{ f.value }}" style="width:110px" required></label></p>{% endfor %}
+  <p><label><input type="checkbox" name="risk_no_results" {% if no_results %}checked{% endif %}> Flag students with no results while classmates have some</label></p>
+  <p><label>Why are you changing this?<br><input type="text" name="reason" maxlength="300" style="width:100%;max-width:440px" required></label></p>
+  <button class="btn" type="submit">Save</button>
+  <button class="btn secondary" type="submit" name="restore" value="1">Put back the standard levels</button>
+  <a class="btn secondary" href="{% url 'at_risk' %}">Cancel</a>
+</form>
+{% endblock %}

@@ -1,0 +1,24 @@
+{% extends "core/base.html" %}
+{% block content %}
+<div style="display:flex;justify-content:space-between;align-items:flex-start;gap:16px;flex-wrap:wrap">
+  <div><h1>USI check</h1>
+  <p class="muted" style="margin-top:-8px">Students {% if not include_all %}with an active enrolment {% endif %}whose USI is missing or doesn't look right ({{ rows|length }}).
+  This only catches slips (10 letters or numbers); only the USI registry can say a USI is real.</p></div>
+  <div class="toolbar">{% include "core/_print_buttons.html" with cls=" secondary" label="Print this list" %}
+    {% if include_all %}<a class="btn secondary" href="?">Active enrolments only</a>{% else %}<a class="btn secondary" href="?all=1">Include everyone</a>{% endif %}</div>
+</div>
+{% if can_enter %}<p class="muted">Print the list, collect the USIs, then type them in below. Spaces and dashes are removed and letters made capitals. Which USIs were entered is logged, but the USIs themselves are not.</p>{% endif %}
+<form method="post">{% csrf_token %}
+<div class="tablewrap"><table>
+  <thead><tr><th>Student</th><th>Year</th><th>Classes</th><th>Problem</th><th>{% if can_enter %}USI to enter{% else %}USI on record{% endif %}</th></tr></thead>
+  <tbody>{% for r in rows %}<tr>
+    <td>{{ r.student.surname }}, {{ r.student.first_name }}</td><td>{{ r.student.year_level }}</td><td>{{ r.classes }}</td>
+    <td><span class="pill warn2">{{ r.problem }}</span>{% if r.usi %}<div class="muted">{{ r.usi }}</div>{% endif %}</td>
+    <td>{% if can_enter %}<input type="text" name="usi_{{ r.student.pk }}" value="{{ r.typed }}" maxlength="20" autocomplete="off" aria-label="USI for {{ r.student }}" style="max-width:180px">
+        {% if r.rejected %}<div class="errorlist">{{ r.rejected }}</div>{% endif %}
+      {% else %}<span style="display:inline-block;min-width:160px;border-bottom:1px solid #999">&nbsp;</span>{% endif %}</td></tr>
+  {% empty %}<tr><td colspan="5" class="muted">Every student's USI looks fine.</td></tr>{% endfor %}</tbody>
+</table></div>
+{% if can_enter and rows %}<p style="margin-top:16px"><button class="btn" type="submit">Save the USIs I've typed</button></p>{% endif %}
+</form>
+{% endblock %}

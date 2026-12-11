@@ -1,0 +1,11 @@
+{% extends "core/base.html" %}
+{% block content %}
+<h1>Search{% if q %}: {{ q }}{% endif %}</h1>
+{% if not q %}<p class="muted">Type a student name or ID, a course code, or a provider in the box above.</p>{% endif %}
+{% if none %}<div class="warn">Nothing found for "{{ q }}".</div>{% endif %}
+{% if students %}<h2>Students</h2><div class="tablewrap"><table><thead><tr><th>Number</th><th>Name</th><th>Year</th><th></th></tr></thead><tbody>
+{% for s in students %}<tr><td>{{ s.student_number }}</td><td><a href="{% url 'student_detail' s.pk %}">{{ s.surname }}, {{ s.first_name }}</a></td><td>{{ s.year_level }}</td><td class="actions"><a href="{% url 'student_detail' s.pk %}">Open</a></td></tr>{% endfor %}</tbody></table></div>{% endif %}
+{% if offerings %}<h2>Course offerings</h2><div class="tablewrap"><table><thead><tr><th>Offering</th><th>Campus</th>{% if see_when %}<th>Day</th><th>Session</th>{% endif %}</tr></thead><tbody>
+{% for o in offerings %}<tr><td>{{ o.course }} @ {{ o.provider }}</td><td>{{ o.campus|default:"" }}</td>{% if see_when %}<td>{{ o.schedule_day }}</td><td>{{ o.session }}</td>{% endif %}</tr>{% endfor %}</tbody></table></div>{% endif %}
+{% if providers %}<h2>Providers</h2><div class="tablewrap"><table><tbody>{% for p in providers %}<tr><td>{{ p.name }}</td></tr>{% endfor %}</tbody></table></div>{% endif %}
+{% endblock %}

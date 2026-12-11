@@ -1,0 +1,72 @@
+{% extends "core/base.html" %}
+{% block content %}
+<h1>{% if 'manage_users' in caps %}Coordinator dashboard{% else %}Dashboard{% endif %}</h1>
+<p class="muted" style="margin-top:-8px">{{ school.name }}. Click a card to jump straight to those records.</p>
+{% if flag_waiting %}<div class="warn"><strong>{{ flag_waiting }} flag{{ flag_waiting|pluralize }} waiting</strong> for you. <a href="{% url 'flags_home' %}">Look at {{ flag_waiting|yesno:"it,them" }}</a></div>{% endif %}
+{% if flag_answered %}<div class="msg">{{ flag_answered }} of your flags {{ flag_answered|pluralize:"has,have" }} been answered. <a href="{% url 'flags_home' %}">See the answer{{ flag_answered|pluralize }}</a></div>{% endif %}
+{% if setup %}
+<div class="panel" style="margin:14px 0 22px;border-left:5px solid #2f6fe0">
+  <h2 style="margin-top:0">{% if setup.all_done %}You're set up{% else %}Getting {{ school.name }} started{% endif %} <span class="muted" style="font-weight:400;font-size:14px">{{ setup.done }} of {{ setup.total }} done</span></h2>
+  {% for s in setup.steps %}
+  <div style="display:flex;gap:12px;align-items:flex-start;padding:8px 0;border-top:1px solid #e6ebf2">
+    <div style="width:22px;height:22px;border-radius:50%;flex:none;margin-top:2px;text-align:center;font-weight:700;{% if s.done %}background:#2fae6a;color:#fff{% else %}border:2px solid #9aa9bb{% endif %}">{% if s.done %}✓{% endif %}</div>
+    <div style="flex:1"><strong>{{ s.title }}</strong>{% if s.done %} <span class="muted">(done)</span>{% endif %}
+      {% if not s.done %}<div class="muted">{{ s.why }}</div>{% endif %}</div>
+    {% if not s.done %}<a class="btn" href="{{ s.url }}">{{ s.button }}</a>{% endif %}
+  </div>
+  {% endfor %}
+  <div style="display:flex;gap:12px;align-items:center;margin-top:10px;border-top:1px solid #e6ebf2;padding-top:10px">
+    <a href="{% url 'guide' %}">Read the short guide</a>
+    <form method="post" action="{% url 'hide_setup' %}" style="margin-left:auto">{% csrf_token %}<button class="btn secondary" type="submit">{% if setup.all_done %}Hide this{% else %}Hide this checklist{% endif %}</button></form>
+  </div>
+</div>
+{% endif %}
+<div class="cards">
+  {% if 'view_students' in caps %}
+  <a class="card" href="{% url 'entity_list' 'students' %}"><div class="badge" style="background:#2f6fe0">S</div><div class="l">Students</div><div class="n">{{ counts.students }}</div><div class="go">View roster →</div></a>
+  {% endif %}
+  {% if 'view_enrolments' in caps %}
+  <a class="card" href="{% url 'entity_list' 'enrolments' %}"><div class="badge" style="background:#2fae6a">E</div><div class="l">Active enrolments</div><div class="n">{{ counts.active_enrolments }}</div><div class="go">{% if 'edit_records' in caps %}Manage{% else %}View{% endif %} enrolments →</div></a>
+  {% endif %}
+  {% if 'view_enrolments' in caps %}
+  <a class="card" href="{% url 'entity_list' 'enrolments' %}?vass=no"><div class="badge" style="background:#e0a62f">!</div><div class="l">Waiting for VASS entry</div><div class="n">{{ counts.not_in_vass }}</div><div class="go">See which →</div></a>
+  {% endif %}
+  {% if 'view_students' in caps %}
+  <a class="card" href="{% url 'entity_list' 'students' %}?usi=missing"><div class="badge" style="background:#b4472f">U</div><div class="l">Missing USIs</div><div class="n">{{ counts.missing_usi }}</div><div class="go">See which →</div></a>
+  {% endif %}
+  {% if 'view_bus' in caps %}
+  <a class="card" href="{% url 'school_bus' %}"><div class="badge" style="background:#0b4f76">B</div><div class="l">Weekly bus offerings</div><div class="n">{{ counts.bus_offerings }}</div><div class="go">Open bus numbers →</div></a>
+  {% endif %}
+  {% if 'view_funding' in caps %}
+  <a class="card" href="{% url 'funding' %}"><div class="badge" style="background:#c2410c">Q</div><div class="l">Classes with no recent results</div><div class="n">{{ counts.quiet }}</div><div class="go">See which →</div></a>
+  {% endif %}
+  {% if 'view_at_risk' in caps %}
+  <a class="card" href="{% url 'at_risk' %}"><div class="badge" style="background:#8a3ffc">R</div><div class="l">Students at risk</div><div class="n">{{ counts.at_risk }}</div><div class="go">See who →</div></a>
+  {% endif %}
+  {% if 'view_enrolments' in caps %}
+  <a class="card" href="{% url 'entity_list' 'providers' %}"><div class="badge" style="background:#0f766e">P</div><div class="l">Providers</div><div class="n">{{ counts.providers }}</div><div class="go">View providers →</div></a>
+  {% endif %}
+</div>
+{% if 'edit_records' in caps %}
+<h2>Quick actions</h2>
+<div class="quick">
+  <a class="btn" href="{% url 'student_upload' %}">Upload a student list</a>
+  <a class="btn secondary" href="{% url 'import_upload' %}">Import from desktop workbook</a>
+  <a class="btn secondary" href="{% url 'entity_new' 'students' %}">Add a student</a>
+  <a class="btn secondary" href="{% url 'entity_new' 'enrolments' %}">Add an enrolment</a>
+  {% if 'view_bus' in caps %}<a class="btn secondary" href="{% url 'school_bus' %}">View bus numbers</a>{% endif %}
+</div>
+{% endif %}
+{% if backup %}
+<h2>Back up your data</h2>
+<div class="{% if backup.stale %}warn{% else %}card{% endif %}" id="backup-panel" style="max-width:720px">
+  <p style="margin:0 0 8px">
+    {% if backup.never %}<strong>No backup yet.</strong> Everything here is stored in one place, so make a backup and keep it somewhere safe, such as your school Drive.
+    {% elif backup.stale %}<strong>Your last backup was {{ backup.ago }}</strong> ({{ backup.when|date:"j M Y" }}). Time for a fresh one.
+    {% else %}Last backup: <strong>{{ backup.ago }}</strong> ({{ backup.when|date:"j M Y" }}).{% endif %}
+  </p>
+  <a class="btn" href="{% url 'backup' %}">Back up now</a>
+  <a href="{% url 'restore' %}" style="margin-left:14px">Restore from a backup</a>
+</div>
+{% endif %}
+{% endblock %}

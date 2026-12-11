@@ -1,0 +1,14 @@
+{% extends "core/base.html" %}
+{% block content %}
+<h1>Attendance roll</h1>
+<p class="muted" style="margin-top:-8px">Pick a class. Everyone starts as present; you change only the exceptions, then save once.</p>
+<div class="tablewrap"><table>
+  <thead><tr><th>Class</th><th class="num">Students</th><th class="num">Rolls taken</th><th>Last roll</th><th></th></tr></thead>
+  <tbody>{% for c in classes %}<tr>
+    <td>{{ c.label }}</td><td class="num">{{ c.students }}</td><td class="num">{{ c.rolls }}</td>
+    <td>{% if c.last %}{{ c.last|date:"D j M Y" }}{% else %}<span class="muted">none yet</span>{% endif %}</td>
+    <td class="actions"><a href="{% url 'attendance_roll' c.o.pk c.yos %}?date={{ today|date:'Y-m-d' }}">{% if can_take %}Take roll{% else %}View{% endif %}</a></td></tr>
+  {% empty %}<tr><td colspan="5" class="muted">No classes with active students yet.</td></tr>{% endfor %}</tbody>
+</table></div>
+<p style="margin-top:16px"><a class="btn secondary" href="{% url 'attendance_report' %}">Attendance report</a></p>
+{% endblock %}

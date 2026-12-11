@@ -1,0 +1,13 @@
+{% extends "core/base.html" %}
+{% block content %}
+<h1>Enter results</h1>
+<p class="muted" style="margin-top:-8px">Results are C (competent), N (not yet competent) or W (withdrawn), or blank if not resulted yet. Every save goes in the change log.</p>
+<div class="toolbar"><a class="btn" href="{% url 'enrol_with_units' %}">Enrol a student and choose their units</a>
+  <form method="get" action="" onsubmit="if(this.s.value){location.href='/results/student/'+this.s.value+'/';return false}" class="inline">
+    <select name="s" aria-label="Enter results by student"><option value="">By student…</option>{% for s in students %}<option value="{{ s.pk }}">{{ s.surname }}, {{ s.first_name }}</option>{% endfor %}</select> <button class="btn secondary" type="submit">Open</button></form></div>
+<h2>By course: pick a unit</h2>
+{% for b in blocks %}
+  <h3 style="margin-bottom:4px">{{ b.heading }}</h3>
+  <p>{% for u in b.units %}<a class="chip" href="{% url 'results_course' u.pk %}" title="{{ u.unit_name }}">{{ u.unit_code }}</a> {% endfor %}</p>
+{% empty %}<p class="muted">No units yet. Add units to a course offering first (Providers &amp; Courses → Units of competency).</p>{% endfor %}
+{% endblock %}

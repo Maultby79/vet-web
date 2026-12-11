@@ -1,0 +1,21 @@
+{% extends "core/base.html" %}
+{% block content %}
+<h1>Import results from provider PDFs</h1>
+<p class="muted" style="margin-top:-8px">Upload the term progress reports a provider has sent. You will see exactly what would change before anything is saved.</p>
+{% if files %}<div class="card" style="margin:12px 0"><strong>Nothing could be read from those files.</strong>
+  <ul>{% for f in files %}<li>{{ f.name }} &mdash; {{ f.error }}</li>{% endfor %}</ul>
+  <p class="muted">Check the provider and the kind of report are right, and that these are the provider's own PDF reports (not scans or photos).</p></div>{% endif %}
+{% if not providers %}<p class="muted">Add a provider first (Providers page), then come back.</p>{% else %}
+<form method="post" enctype="multipart/form-data" class="card" style="max-width:640px">{% csrf_token %}
+  <p><label>Provider<br><select name="provider" required>
+    <option value="">Choose&hellip;</option>
+    {% for p in providers %}<option value="{{ p.pk }}" {% if provider and provider.pk == p.pk %}selected{% endif %}>{{ p.name }}</option>{% endfor %}</select></label></p>
+  <p><label>Kind of report<br><select name="format" required>
+    <option value="">Choose&hellip;</option>
+    {% for key, f in formats.items %}<option value="{{ key }}" {% if fmt == key %}selected{% endif %}>{{ f.0 }}</option>{% endfor %}</select></label></p>
+  <p><label>PDF files (you can choose several)<br><input type="file" name="pdfs" accept="application/pdf,.pdf" multiple required></label></p>
+  <p class="muted">Files are read here and not kept. Only the results found in them are held, briefly, for you to check.</p>
+  <button class="btn" type="submit">Read the PDFs</button>
+  <a class="btn secondary" href="{% url 'code_mappings' %}">Provider code mappings</a>
+</form>{% endif %}
+{% endblock %}

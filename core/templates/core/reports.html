@@ -1,0 +1,9 @@
+{% extends "core/base.html" %}
+{% block content %}
+<h1>Print reports</h1>
+<p class="muted" style="margin-top:-8px">Everything you can print or download. Each opens as a page with its own Print button, and most have an Excel download.</p>
+{% if cards %}<div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:14px;margin-top:16px">
+{% for c in cards %}<a href="{% url c.url %}" style="text-decoration:none;color:inherit"><div class="card" style="background:#fff;border-radius:12px;padding:16px;box-shadow:0 1px 3px rgba(0,0,0,.08)">
+  <div style="font-weight:600;color:#17407e">{{ c.title }}</div><div class="muted" style="margin-top:4px">{{ c.blurb }}</div></div></a>{% endfor %}
+</div>{% else %}<p class="muted">Nothing to print yet. Ask your VET Coordinator what your account includes.</p>{% endif %}
+{% endblock %}

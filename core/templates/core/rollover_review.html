@@ -1,0 +1,23 @@
+{% extends "core/base.html" %}
+{% block content %}
+<h1>Review the rollover</h1>
+<p class="muted" style="margin-top:-8px">Nothing has been saved yet.</p>
+<div class="cards">
+  <div class="card"><div class="n">{{ summary.continuing|length }}</div><div class="l">continuing into a new enrolment</div></div>
+  <div class="card"><div class="n">{{ summary.leaving|length }}</div><div class="l">not continuing (archived)</div></div>
+  <div class="card"><div class="n">{{ summary.leaving_students|length }}</div><div class="l">students archived completely</div></div>
+  <div class="card"><div class="n">{{ summary.keeping|length }}</div><div class="l">left as they are</div></div>
+</div>
+{% if summary.leaving_students %}
+<div class="warn"><strong>These students will be archived (all their enrolments are ending):</strong>
+  {% for s in summary.leaving_students %}{{ s.surname }}, {{ s.first_name }}{% if not forloop.last %}; {% endif %}{% endfor %}.
+  Their records and notes are kept in the Archive and can be restored.</div>
+{% endif %}
+<form method="post">{% csrf_token %}
+  {% for k, v in posted.items %}<input type="hidden" name="{{ k }}" value="{{ v }}">{% endfor %}
+  <p><label for="why">Why are you doing this? (kept in the change log)</label>
+  <input type="text" id="why" name="reason" value="{{ reason }}" maxlength="300" required placeholder="For example: Rollover into 2027"></p>
+  <button class="btn" type="submit" name="step" value="confirm">Confirm and roll into next year</button>
+  <button class="btn secondary" type="submit" name="step" value="edit" formnovalidate>Change something</button>
+</form>
+{% endblock %}
