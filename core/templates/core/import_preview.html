@@ -1,0 +1,46 @@
+{% extends "core/base.html" %}
+{% block content %}
+<h1>Preview: {{ batch.filename }}</h1>
+<p class="muted">Nothing has been saved yet. This preview expires {{ minutes }} minutes after upload.</p>
+
+{% if view.errors %}
+<div class="warn"><strong>{{ view.error_total }} problem{{ view.error_total|pluralize }} found, so this can't be imported yet.</strong>
+Fix them in the workbook and upload it again. Row numbers are the row in that sheet.</div>
+<table><thead><tr><th>Sheet</th><th class="num">Row</th><th>Problem</th></tr></thead><tbody>
+{% for e in view.errors %}<tr><td>{{ e.sheet }}</td><td class="num">{{ e.row }}</td><td>{{ e.message }}</td></tr>{% endfor %}
+</tbody></table>
+{% if view.error_total > view.errors|length %}<p class="muted">Showing the first {{ view.errors|length }}.</p>{% endif %}
+{% endif %}
+
+<h2>What would happen</h2>
+<table><thead><tr><th>Records</th><th class="num">New</th><th class="num">Updated</th><th class="num">Already up to date</th></tr></thead><tbody>
+{% for label, c in view.counts %}<tr><td>{{ label }}</td><td class="num">{{ c.create }}</td><td class="num">{{ c.update }}</td><td class="num">{{ c.unchanged }}</td></tr>
+{% empty %}<tr><td colspan="4" class="muted">Nothing to import.</td></tr>{% endfor %}
+</tbody></table>
+{% if view.skipped_archived %}<p class="muted">{{ view.skipped_archived }} archived enrolment{{ view.skipped_archived|pluralize }} skipped.</p>{% endif %}
+{% if view.skipped_archived_results %}<p class="muted">{{ view.skipped_archived_results }} result{{ view.skipped_archived_results|pluralize }} on archived enrolments skipped.</p>{% endif %}
+{% if view.held_back %}<p class="muted">Unit results isn't switched on for your school yet, so these were left out: {% for name, n in view.held_back %}{{ name }} ({{ n }} row{{ n|pluralize }}){% if not forloop.last %}, {% endif %}{% endfor %}. Switch it on in Staff &amp; access, then import again.</p>{% endif %}
+{% if not_imported %}<p class="muted">Not in the web version yet, so skipped:
+{% for name, n in not_imported.items %}{{ name }} ({{ n }} row{{ n|pluralize }}){% if not forloop.last %}, {% endif %}{% endfor %}.</p>{% endif %}
+
+{% if view.samples.update %}
+<h2>Records that would be changed</h2>
+<table><thead><tr><th>Record</th><th>Field</th><th>Now</th><th>Would become</th></tr></thead><tbody>
+{% for s in view.samples.update %}{% for f, old, new in s.diff %}<tr><td>{{ s.sheet }}: {{ s.label }}</td><td>{{ f }}</td><td>{{ old|default:"(empty)" }}</td><td>{{ new }}</td></tr>{% endfor %}{% endfor %}
+</tbody></table>
+<p class="muted">Showing up to 40 changed records.</p>
+{% endif %}
+
+{% if view.samples.create %}
+<h2>Examples of new records</h2>
+<table><thead><tr><th>Type</th><th>Record</th></tr></thead><tbody>
+{% for s in view.samples.create %}<tr><td>{{ s.sheet }}</td><td>{{ s.label }}</td></tr>{% endfor %}
+</tbody></table>
+<p class="muted">Showing up to 40 new records.</p>
+{% endif %}
+
+<form method="post" style="margin-top:20px;display:flex;gap:10px">{% csrf_token %}
+  {% if not view.errors %}<button class="btn" type="submit" formaction="{% url 'import_confirm' batch.pk %}">Import now</button>{% endif %}
+  <button class="btn secondary" type="submit" formaction="{% url 'import_cancel' batch.pk %}">Cancel</button>
+</form>
+{% endblock %}

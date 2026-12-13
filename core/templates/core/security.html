@@ -1,0 +1,34 @@
+{% extends "core/base.html" %}
+{% block content %}
+<h1>Sign-in security</h1>
+<div class="card" style="max-width:640px">
+  <h3 style="margin-top:0">Two-step sign-in</h3>
+  {% if enrolled %}
+    <p>On. You have <strong>{{ codes_left }}</strong> recovery code{{ codes_left|pluralize }} left.</p>
+    <form method="post" action="{% url 'twofa_new_codes' %}">{% csrf_token %}
+      <label>Current code from your app<br><input name="code" inputmode="numeric" autocomplete="one-time-code" maxlength="8" required style="width:140px"></label>
+      <button class="btn secondary" type="submit">Replace my recovery codes</button>
+    </form>
+    {% if required %}
+      <p class="muted">Your role requires two-step sign-in, so it can't be switched off.</p>
+    {% else %}
+      <form method="post" action="{% url 'twofa_disable' %}" style="margin-top:12px">{% csrf_token %}
+        <label>Current code from your app<br><input name="code" inputmode="numeric" autocomplete="one-time-code" maxlength="8" required style="width:140px"></label>
+        <button class="btn secondary" type="submit">Switch it off</button>
+      </form>
+    {% endif %}
+  {% else %}
+    <p>Off. {% if required %}Your role requires it.{% endif %}</p>
+    <a class="btn" href="{% url 'twofa_setup' %}">Set it up</a>
+  {% endif %}
+</div>
+{% if coordinator %}
+<form method="post" action="{% url 'twofa_policy' %}" class="card" style="max-width:640px">{% csrf_token %}
+  <h3 style="margin-top:0">For your school</h3>
+  <p class="muted">VET Coordinators always use two-step sign-in. You can also require it for every other signed-in person at your school.</p>
+  <p><label><input type="checkbox" name="require_all" {% if require_all %}checked{% endif %}> Require it for all staff at my school</label></p>
+  <p><label>Why are you changing this?<br><input type="text" name="reason" maxlength="300" style="width:100%;max-width:440px" required></label></p>
+  <button class="btn" type="submit">Save</button>
+</form>
+{% endif %}
+{% endblock %}

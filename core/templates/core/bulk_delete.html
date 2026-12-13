@@ -1,0 +1,22 @@
+{% extends "core/base.html" %}
+{% block content %}
+<div class="tabs"><a href="{% url 'entity_list' key %}">← {{ label }}</a></div>
+<h1>Delete all {{ label|lower }}</h1>
+{% if not mine %}
+<p>There are no {{ label|lower }} to delete.</p>
+{% else %}
+<div class="warn"><strong>This cannot be undone.</strong> It deletes <strong>every</strong> one of your school's {{ label|lower }} ({{ mine }}), including any that are archived and whatever the list was filtered to. The only copy left is whatever backup you hold yourself.</div>
+{% if also %}
+<p>Deleting them also removes what belongs to them:</p>
+<ul>{% for name, n in also %}<li>{{ n }} {{ name }}</li>{% endfor %}</ul>
+{% else %}<p class="muted">Nothing else depends on them.</p>{% endif %}
+<form method="post">{% csrf_token %}
+  <p><label for="reason">Why are you deleting everything?</label>
+  <input id="reason" type="text" name="reason" required maxlength="300" style="width:100%"></p>
+  <p><label for="confirm">Type <strong>{{ word }}</strong> to confirm</label>
+  <input id="confirm" type="text" name="confirm" required autocomplete="off"></p>
+  <p><button class="btn danger" type="submit">Delete all {{ mine }} {{ label|lower }}</button>
+  <a class="btn secondary" href="{% url 'entity_list' key %}">Cancel</a></p>
+</form>
+{% endif %}
+{% endblock %}

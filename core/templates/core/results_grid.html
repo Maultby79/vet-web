@@ -1,0 +1,18 @@
+{% extends "core/base.html" %}
+{% block content %}
+<div class="toolbar"><a class="btn secondary" href="{% url 'results_grid_home' %}">← Results by class</a>
+  {% include "core/_print_buttons.html" with cls="" label="Print" %}</div>
+<h1>{{ heading }}</h1>
+<p class="muted" style="margin-top:-8px">{{ students }} active student{{ students|pluralize }}. C competent, N not yet competent, W withdrawn, "not yet" no result entered, - not doing this unit.</p>
+{% if units %}
+<div class="tablewrap"><table>
+  <thead><tr><th>Student</th><th>Year</th>{% for u in units %}<th title="{{ u.unit_name }}">{{ u.unit_code }}</th>{% endfor %}</tr></thead>
+  <tbody>{% for r in rows %}<tr><td>{{ r.e.student.surname }}, {{ r.e.student.first_name }}</td><td>{{ r.e.student.year_level }}</td>
+    {% for c in r.cells %}<td>{{ c }}</td>{% endfor %}</tr>
+  {% empty %}<tr><td colspan="{{ units|length|add:2 }}" class="muted">No active students in this class.</td></tr>{% endfor %}
+  <tr class="total"><td colspan="2">Competent (C)</td>{% for n in competent %}<td>{{ n }}</td>{% endfor %}</tr></tbody>
+</table></div>
+<h2>Units</h2>
+<ul>{% for u in units %}<li><strong>{{ u.unit_code }}</strong> {{ u.unit_name }}</li>{% endfor %}</ul>
+{% else %}<p class="muted">This class has no units yet.</p>{% endif %}
+{% endblock %}

@@ -1,0 +1,24 @@
+{% extends "core/base.html" %}
+{% block content %}
+<h1>Roll into next year</h1>
+<p class="muted" style="margin-top:-8px">One row per current enrolment ({{ total }}). Most students carry on into the next year of study, so that is the starting choice; Year 12s and second-years start as finished and withdrawn enrolments as not coming back. Change any row, then review. Nothing is saved until you confirm on the next screen.</p>
+<p class="muted">Continuing creates a new enrolment (with no units or results yet, and not yet in VASS) and archives the old one. Not continuing archives it. A student whose enrolments are all archived is archived too. Nothing is deleted.</p>
+{% if errors %}<div class="warn"><strong>Fix these first:</strong><ul style="margin:6px 0 0">{% for x in errors %}<li>{{ x }}</li>{% endfor %}</ul></div>{% endif %}
+<form method="post">{% csrf_token %}<input type="hidden" name="step" value="review">
+{% for g in groups %}
+  <h2>{{ g.heading }}</h2>
+  <div class="tablewrap"><table>
+    <thead><tr><th>Student</th><th>Year</th><th>Study year</th><th>Status</th><th>What happens</th><th>If continuing: class and year</th></tr></thead>
+    <tbody>{% for r in g.rows %}<tr>
+      <td>{{ r.e.student.surname }}, {{ r.e.student.first_name }}</td><td>{{ r.e.student.year_level }}</td><td>{{ r.e.year_of_study }}</td><td>{{ r.e.status }}</td>
+      <td><select name="d_{{ r.e.pk }}" aria-label="What happens to {{ r.e.student }}" style="width:auto">
+        <option value="continue"{% if r.choice == "continue" %} selected{% endif %}>Continue</option>
+        {% for x in reasons %}<option value="leave:{{ x }}"{% if r.choice == "leave:"|add:x %} selected{% endif %}>Not continuing: {{ x }}</option>{% endfor %}
+        <option value="keep"{% if r.choice == "keep" %} selected{% endif %}>Leave as it is</option></select></td>
+      <td><select name="n_{{ r.e.pk }}" aria-label="Next class for {{ r.e.student }}" style="width:auto;max-width:360px">
+        {% for v, label in opts %}<option value="{{ v }}"{% if v == r.next %} selected{% endif %}>{{ label }}</option>{% endfor %}</select></td></tr>{% endfor %}</tbody>
+  </table></div>
+{% empty %}<p class="muted">There are no current enrolments to roll over.</p>{% endfor %}
+{% if groups %}<p style="margin-top:18px"><button class="btn" type="submit">Review what will happen</button></p>{% endif %}
+</form>
+{% endblock %}

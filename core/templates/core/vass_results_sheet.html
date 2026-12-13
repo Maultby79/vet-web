@@ -1,0 +1,31 @@
+{% extends "core/base.html" %}
+{% block content %}
+<style>
+  .box { display:inline-block; width:18px; height:18px; border:2px solid #333; border-radius:3px; vertical-align:middle; }
+  .sheet td, .sheet th { padding:6px 10px; }
+  .sheet .tickcol { width:60px; text-align:center; }
+  .sheet .notecol { width:22%; }
+  .sheet .notecol span { display:block; border-bottom:1px solid #999; height:18px; }
+  .sign { display:flex; gap:40px; margin-top:28px; flex-wrap:wrap; }
+  .sign div { min-width:260px; border-bottom:1px solid #333; padding-top:26px; }
+  .sign small { display:block; color:#555; margin-top:3px; }
+  @media print { .tablewrap { box-shadow:none; border:1px solid #999; } h2 { break-after:avoid; } tr { break-inside:avoid; } }
+</style>
+<div style="display:flex;justify-content:space-between;align-items:flex-start;gap:16px;flex-wrap:wrap">
+  <div><h1>VASS results sheet</h1>
+  <p class="muted" style="margin-top:-8px">{{ user.school.name }} · printed {{ printed|date:"j F Y, g:i a" }} by {{ user.get_full_name|default:user.username }}</p></div>
+  <div class="toolbar">{% include "core/_print_buttons.html" with cls="" label="Print this sheet" %}
+    {% if can_checkoff %}<a class="btn secondary" href="{% url 'vass_results_checkoff' %}">Check off a returned sheet</a>{% endif %}</div>
+</div>
+<p class="muted">Mark each box by hand once the result is entered in VASS, and write anything that didn't go through in the last column.
+Hand the sheet back; the VET Coordinator checks it and ticks them in the app. "VASS code" is how the result is written in VASS (competent is S). {{ total }} result{{ total|pluralize }} still to enter.</p>
+{% for g in groups %}
+  <h2>{{ g.heading }}</h2>
+  <div class="tablewrap sheet"><table>
+    <thead><tr><th class="tickcol">Entered</th><th>Student no.</th><th>Name</th><th>Unit</th><th>Result</th><th>VASS code</th><th class="notecol">Problem?</th></tr></thead>
+    <tbody>{% for r in g.rows %}<tr><td class="tickcol"><span class="box"></span></td><td>{{ r.enrolment.student.student_number }}</td><td>{{ r.enrolment.student.surname }}, {{ r.enrolment.student.first_name }}</td><td>{{ r.unit.unit_code }} <span class="muted">{{ r.unit.unit_name }}</span></td><td>{{ r.result_code }}</td><td><strong>{{ r.vass_code }}</strong></td><td class="notecol"><span></span></td></tr>{% endfor %}</tbody>
+  </table></div>
+{% empty %}<p class="muted">No results are waiting to be entered in VASS.</p>{% endfor %}
+{% if groups %}<div class="sign"><div><small>Entered by (name)</small></div><div><small>Date</small></div></div>
+<div class="sign"><div><small>Checked in the app by (VET Coordinator)</small></div><div><small>Date</small></div></div>{% endif %}
+{% endblock %}

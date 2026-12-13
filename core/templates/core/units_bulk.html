@@ -1,0 +1,28 @@
+{% extends "core/base.html" %}
+{% block content %}
+<div class="tabs"><a href="{% url 'entity_list' 'units' %}">← Units of competency</a></div>
+<h1>Add multiple units</h1>
+<p class="muted" style="margin-top:-8px">Pick the course offering once, then fill in the table. Blank rows are ignored. If a row is only half filled in, nothing is saved and the message says which row.</p>
+{% if errors %}<div class="card" style="border-left:4px solid #c0392b">{% for e in errors %}<div>{{ e }}</div>{% endfor %}</div>{% endif %}
+<form method="get" class="toolbar"><select name="offering" aria-label="Course offering" style="max-width:640px">
+  <option value="">Choose a course offering…</option>
+  {% for pk, label in offerings %}<option value="{{ pk }}" {% if chosen and chosen.pk == pk %}selected{% endif %}>{{ label }}</option>{% endfor %}
+</select> <button class="btn secondary" type="submit">Choose</button></form>
+{% if chosen %}
+<form method="post">{% csrf_token %}
+<input type="hidden" name="offering" value="{{ chosen.pk }}"><input type="hidden" name="rows" value="{{ n }}">
+<div class="tablewrap"><table>
+  <thead><tr><th style="width:150px">Unit code</th><th>Unit name</th><th style="width:130px">Type</th><th style="width:100px">Hours</th></tr></thead>
+  <tbody>
+  {% for r in rows %}<tr>
+    <td><input type="text" name="code_{{ forloop.counter0 }}" value="{{ r.code|default:'' }}" maxlength="30" aria-label="Unit code, row {{ forloop.counter }}"></td>
+    <td><input type="text" name="name_{{ forloop.counter0 }}" value="{{ r.name|default:'' }}" maxlength="250" style="width:100%" aria-label="Unit name, row {{ forloop.counter }}"></td>
+    <td><select name="type_{{ forloop.counter0 }}" aria-label="Type, row {{ forloop.counter }}"><option value="">-</option><option {% if r.type == 'Core' %}selected{% endif %}>Core</option><option {% if r.type == 'Elective' %}selected{% endif %}>Elective</option></select></td>
+    <td><input type="text" inputmode="numeric" name="hours_{{ forloop.counter0 }}" value="{{ r.hours|default:'' }}" style="width:80px" aria-label="Nominal hours, row {{ forloop.counter }}"></td>
+  </tr>{% endfor %}
+  </tbody>
+</table></div>
+<p><button class="btn" type="submit">Add these units</button></p>
+</form>
+{% endif %}
+{% endblock %}

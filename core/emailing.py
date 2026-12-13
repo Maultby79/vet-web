@@ -1,0 +1,221 @@
+"""Emailing students and parents by group. The app never sends anything: it works out who, gathers their addresses
+and hands a ready-made draft to Gmail (or the person's own mail program) with everyone in bcc, so families never see
+each other's addresses. The person checks it and presses Send themselves.
+
+The addresses are always worked out here from the database, never taken from the browser, so a page can't be
+tampered with to email someone outside the school's own students. Groups use active enrolments only (a withdrawn
+student isn't emailed as part of a class); individuals can be anyone not archived. A guardian email field may hold more
+than one address ("mum@x; dad@y"): all are used. Addresses are de-duplicated (siblings share parents)."""
+import re
+from urllib.parse import quote
+
+from django.contrib import messages
+from django.shortcuts import render
+
+from . import changelog
+from .models import DAYS, Course, CourseOffering, Enrolment, Provider, Student, StudentNote
+from .schedules import BUS_FREE_DAYS, when_key
+from .tenancy import use_school
+from .views import needs, offering_heading
+
+GROUPS = [
+    ("students", "Individual students"),
+    ("class", "A class"),
+    ("provider", "A provider (RTO)"),
+    ("course", "A course (all its classes)"),
+    ("year_level", "A year level"),
+    ("day", "A day of study"),
+    ("bus_slot", "A bus timeslot (day and session)"),
+    ("all", "All active VET students"),
+]
+NEEDS_SCHEDULE = {"day", "bus_slot"}
+YEARS = [("", "Both years"), ("1st", "1st year only"), ("2nd", "2nd year only")]
+GMAIL_LIMIT = 7000          # characters: Gmail's compose link gets unreliable beyond this
+MAILTO_LIMIT = 1900         # Windows mail programs refuse mailto links over about 2,000 characters
+EMAIL_RE = re.compile(r"[^@\s,;<>]+@[^@\s,;<>]+\.[^@\s,;<>]+")
+
+
+def split_addresses(text):
+    return EMAIL_RE.findall(text or "")
+
+
+def group_types(user):
+    return [(k, v) for k, v in GROUPS if k not in NEEDS_SCHEDULE or user.has_cap("view_schedule")]
+
+
+def _active(school):
+    return (Enrolment.objects.for_school(school).filter(status=Enrolment.ACTIVE)
+            .select_related("student", "offering__course", "offering__provider", "offering__campus"))
+
+
+def group_options(school, group, with_schedule):
+    """(value, label) choices for the second box."""
+    with use_school(school):
+        if group == "students":
+            return [(str(s.pk), f"{s.surname}, {s.first_name} ({s.student_number})")
+                    for s in Student.objects.for_school(school).order_by("surname", "first_name", "pk")]
+        active = list(_active(school))
+        if group == "class":
+            seen = {}
+            for e in active:
+                seen[e.offering_id] = offering_heading(e.offering, with_schedule)
+            return sorted(((str(k), v) for k, v in seen.items()), key=lambda x: x[1].lower())
+        if group == "provider":
+            seen = {e.offering.provider_id: e.offering.provider.name for e in active}
+            return sorted(((str(k), v) for k, v in seen.items()), key=lambda x: x[1].lower())
+        if group == "course":
+            seen = {e.offering.course_id: f"{e.offering.course.code} - {e.offering.course.name}" for e in active}
+            return sorted(((str(k), v) for k, v in seen.items()), key=lambda x: x[1].lower())
+        if group == "year_level":
+            levels = sorted({e.student.year_level for e in active if e.student.year_level})
+            return [(y, f"Year {y}") for y in levels]
+        if group == "day":
+            used = {e.offering.schedule_day for e in active}
+            return [(d, d) for d in DAYS if d in used]
+        if group == "bus_slot":
+            slots = {(e.offering.schedule_day, e.offering.session) for e in active
+                     if not e.offering.provider.is_local and e.offering.schedule_day in DAYS[:5]}
+            return [(f"{d}|{s}", f"{d} {s}".strip() if s else f"{d} (no AM/PM set)")
+                    for d, s in sorted(slots, key=lambda k: when_key(*k))]
+    return [("all", "All active VET students")]
+
+
+def students_in_group(school, group, values, year=""):
+    """The students in the group, sorted by name, each once."""
+    with use_school(school):
+        if group == "students":
+            ids = [int(v) for v in values if str(v).isdigit()]
+            students = list(Student.objects.for_school(school).filter(pk__in=ids))
+        else:
+            wanted = set(values)
+            seen, students = set(), []
+            for e in _active(school):
+                if year and e.year_of_study != year:
+                    continue
+                o, s = e.offering, e.student
+                hit = {
+                    "class": str(o.pk) in wanted,
+                    "provider": str(o.provider_id) in wanted,
+                    "course": str(o.course_id) in wanted,
+                    "year_level": s.year_level in wanted,
+                    "day": o.schedule_day in wanted,
+                    "bus_slot": (not o.provider.is_local and o.schedule_day not in BUS_FREE_DAYS
+                                 and f"{o.schedule_day}|{o.session}" in wanted),
+                    "all": True,
+                }.get(group, False)
+                if hit and s.pk not in seen:
+                    seen.add(s.pk)
+                    students.append(s)
+    return sorted(students, key=lambda s: (s.surname.lower(), s.first_name.lower(), s.pk))
+
+
+def build_audience(students, to_students, to_parents):
+    addresses, seen, missing = [], set(), []
+    for s in students:
+        own, parents = split_addresses(s.student_email), split_addresses(s.guardian_email)
+        if to_students and not own:
+            missing.append(f"{s} - no student email")
+        if to_parents and not parents:
+            missing.append(f"{s} - no parent email")
+        for a in (own if to_students else []) + (parents if to_parents else []):
+            if a.lower() not in seen:
+                seen.add(a.lower())
+                addresses.append(a)
+    return {"students": students, "addresses": addresses, "missing": missing}
+
+
+def _batches(addresses, make, limit):
+    """Split the addresses so every link stays under the limit."""
+    batches, current = [], []
+    for a in addresses:
+        if current and len(make(current + [a])) > limit:
+            batches.append(current)
+            current = []
+        current.append(a)
+    if current:
+        batches.append(current)
+    return batches
+
+
+def gmail_links(addresses, subject, body, account=""):
+    start = "https://mail.google.com/mail/?" + (f"authuser={quote(account)}&" if account else "")
+    make = lambda b: (start + "view=cm&fs=1&bcc=" + quote(",".join(b)) + "&su=" + quote(subject)  # noqa: E731
+                      + "&body=" + quote(body))
+    return [(make(b), len(b)) for b in _batches(addresses, make, GMAIL_LIMIT)]
+
+
+def mailto_links(addresses, subject, body):
+    make = lambda b: ("mailto:?bcc=" + quote(",".join(b)) + "&subject=" + quote(subject)  # noqa: E731
+                      + "&body=" + quote(body))
+    return [(make(b), len(b)) for b in _batches(addresses, make, MAILTO_LIMIT)]
+
+
+def _selection(data, user):
+    """Reads the chosen group out of GET or POST data, ignoring anything that isn't one of the options."""
+    allowed = {k for k, _v in group_types(user)}
+    group = data.get("group", "")
+    if group not in allowed:
+        group = "class"
+    year = data.get("year", "")
+    if year not in {k for k, _v in YEARS}:
+        year = ""
+    if group == "all":
+        values = ["all"]
+    elif group == "students":
+        values = [v for v in data.getlist("students") if v.isdigit()]
+    else:
+        values = [data.get("value", "")] if data.get("value") else []
+    explicit = "to_students" in data or "to_parents" in data or "step" in data
+    to_students = data.get("to_students") == "on" if explicit else True
+    to_parents = data.get("to_parents") == "on" if explicit else True
+    return group, values, year, to_students, to_parents
+
+
+def _who_text(to_students, to_parents):
+    return " and ".join(w for w, on in (("student", to_students), ("parents", to_parents)) if on) or "nobody"
+
+
+@needs("send_email")
+def email_page(request):
+    user, school = request.user, request.user.school
+    data = request.POST if request.method == "POST" else request.GET
+    group, values, year, to_students, to_parents = _selection(data, user)
+    with_schedule = user.has_cap("view_schedule")
+    options = group_options(school, group, with_schedule)
+    valid = {v for v, _l in options}
+    values = [v for v in values if v in valid]
+    students = students_in_group(school, group, values, year) if values else []
+    audience = build_audience(students, to_students, to_parents)
+    ctx = {"groups": group_types(user), "group": group, "options": options, "values": values,
+           "value": values[0] if values and group != "students" else "", "year": year, "years": YEARS,
+           "to_students": to_students, "to_parents": to_parents, "audience": audience,
+           "show_year": group in ("class", "course", "provider", "day", "bus_slot", "all"),
+           "subject": "", "body": "", "account": request.session.get("email_gmail_account", ""),
+           "record": True, "links": None}
+    if request.method == "POST" and data.get("step") == "prepare":
+        subject, body = data.get("subject", "").strip()[:200], data.get("body", "")[:5000]
+        account = data.get("account", "").strip()
+        account = account if re.fullmatch(r"[^@\s]+@[^@\s]+\.[^@\s]+", account) else ""
+        request.session["email_gmail_account"] = account
+        ctx.update(subject=subject, body=body, account=account, record=data.get("record") == "on")
+        if not audience["addresses"]:
+            messages.error(request, "There is nobody to email: no addresses on record for that choice.")
+        else:
+            ctx["links"] = {"gmail": gmail_links(audience["addresses"], subject, body, account),
+                            "mail": mailto_links(audience["addresses"], subject, body)}
+            notes = 0
+            if ctx["record"] and students:
+                who = _who_text(to_students, to_parents)
+                StudentNote.objects.bulk_create([
+                    StudentNote(school=school, student=s, source="Mine", created_by=user,
+                                text=f"Emailed {who}: {subject or '(no subject)'}",
+                                parent_contacted=to_parents, student_contacted=to_students) for s in students])
+                notes = len(students)
+            label = dict(GROUPS)[group]
+            changelog.record_changes(
+                user, "email", model="email", object_id="",
+                summary=f"{label}: {len(students)} students, {len(audience['addresses'])} addresses - "
+                        f"{subject or '(no subject)'}"[:300],
+                changes=[{"field": "Prepared for", "old": "", "new": _who_text(to_students, to_parents)},
+                         {"field": "Student notes added", "old": "", "new": str(notes)}])
+    return render(request, "core/email.html", ctx)

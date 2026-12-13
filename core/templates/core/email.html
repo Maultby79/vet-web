@@ -1,0 +1,59 @@
+{% extends "core/base.html" %}
+{% block content %}
+<h1>Email students and parents</h1>
+<p class="muted" style="margin-top:-8px">Choose who, write the message, then open it as a draft in Gmail or your mail program. Everyone goes in bcc so families never see each other's addresses.
+  <strong>Nothing is sent from here</strong>: you check the draft and press Send yourself.</p>
+
+<form method="get" id="pick">
+<div class="card" style="background:#fff;border-radius:12px;padding:16px;margin:12px 0">
+  <h3 style="margin-top:0">1. Who</h3>
+  <p><label>Send to <select name="group" onchange="this.form.submit()">{% for k, label in groups %}<option value="{{ k }}" {% if k == group %}selected{% endif %}>{{ label }}</option>{% endfor %}</select></label></p>
+  {% if group == 'students' %}
+    <p><input type="search" id="studentfilter" placeholder="Type to find a student" aria-label="Find a student" style="min-width:280px"></p>
+    <div style="max-height:220px;overflow:auto;border:1px solid #d5dbe5;border-radius:8px;padding:6px 10px;background:#fafbfd" id="studentlist">
+    {% for v, label in options %}<label style="display:block"><input type="checkbox" name="students" value="{{ v }}" {% if v in values %}checked{% endif %}> {{ label }}</label>{% empty %}<span class="muted">No students yet.</span>{% endfor %}</div>
+    <script>document.getElementById('studentfilter').addEventListener('input',function(){var q=this.value.toLowerCase();document.querySelectorAll('#studentlist label').forEach(function(l){l.style.display=l.textContent.toLowerCase().indexOf(q)>-1?'block':'none';});});</script>
+  {% elif group != 'all' %}
+    <p><label>Which <select name="value" onchange="this.form.submit()">{% if not value %}<option value="">Choose...</option>{% endif %}{% for v, label in options %}<option value="{{ v }}" {% if v == value %}selected{% endif %}>{{ label }}</option>{% endfor %}</select></label></p>
+  {% endif %}
+  {% if show_year %}<p><label>Year of study <select name="year" onchange="this.form.submit()">{% for k, label in years %}<option value="{{ k }}" {% if k == year %}selected{% endif %}>{{ label }}</option>{% endfor %}</select></label></p>{% endif %}
+  <p>Email: <label><input type="checkbox" name="to_students" {% if to_students %}checked{% endif %}> Students</label> &nbsp;
+     <label><input type="checkbox" name="to_parents" {% if to_parents %}checked{% endif %}> Parents</label></p>
+  <input type="hidden" name="step" value="pick">
+  <button class="btn secondary" type="submit">Update who is included</button>
+</div>
+</form>
+
+<div class="card" style="background:#fff;border-radius:12px;padding:16px;margin:12px 0">
+  <h3 style="margin-top:0">Who this will go to</h3>
+  <p><strong>{{ audience.students|length }}</strong> student{{ audience.students|length|pluralize }} &middot; <strong>{{ audience.addresses|length }}</strong> email address{{ audience.addresses|length|pluralize:",es" }}, all in bcc.
+  {% if audience.missing %}<span class="pill warn2">{{ audience.missing|length }} missing an address</span>{% endif %}</p>
+  {% if audience.missing %}<details><summary class="muted" style="cursor:pointer">Missing addresses (add them on the student's record)</summary><ul>{% for m in audience.missing|slice:":300" %}<li>{{ m }}</li>{% endfor %}</ul></details>{% endif %}
+  {% if audience.students %}<details><summary class="muted" style="cursor:pointer">Show the {{ audience.students|length }} student{{ audience.students|length|pluralize }}</summary><p>{% for s in audience.students|slice:":400" %}{{ s.surname }}, {{ s.first_name }}{% if not forloop.last %}; {% endif %}{% endfor %}</p></details>
+  {% else %}<p class="muted">Nobody chosen yet.</p>{% endif %}
+</div>
+
+<form method="post" class="card" style="background:#fff;border-radius:12px;padding:16px;margin:12px 0">{% csrf_token %}
+  <h3 style="margin-top:0">2. The message</h3>
+  <input type="hidden" name="step" value="prepare"><input type="hidden" name="group" value="{{ group }}"><input type="hidden" name="year" value="{{ year }}">
+  {% if group == 'students' %}{% for v in values %}<input type="hidden" name="students" value="{{ v }}">{% endfor %}{% elif group != 'all' %}<input type="hidden" name="value" value="{{ value }}">{% endif %}
+  {% if to_students %}<input type="hidden" name="to_students" value="on">{% endif %}{% if to_parents %}<input type="hidden" name="to_parents" value="on">{% endif %}
+  <p><label>Subject<br><input type="text" name="subject" value="{{ subject }}" maxlength="200" style="width:100%"></label></p>
+  <p><label>Message<br><textarea name="body" rows="7" style="width:100%" placeholder="Write it to the whole group (for example: Dear students and families,)">{{ body }}</textarea></label></p>
+  <p><label>Your Gmail address <span class="muted">(optional: only if you are signed in to more than one Google account)</span><br><input type="email" name="account" value="{{ account }}" style="width:100%"></label></p>
+  <p><label><input type="checkbox" name="record" {% if record %}checked{% endif %}> Add a note to each student's record saying they were emailed</label></p>
+  <button class="btn" type="submit" {% if not audience.addresses %}disabled{% endif %}>Prepare the email</button>
+</form>
+
+{% if links %}
+<div class="card" style="background:#eef6ee;border-radius:12px;padding:16px;margin:12px 0" id="ready">
+  <h3 style="margin-top:0">Ready: open your draft</h3>
+  {% if links.gmail|length > 1 %}<p class="warn">That's a lot of addresses for one link, so it opens as {{ links.gmail|length }} drafts, each with part of the group in bcc. Send each one.</p>{% endif %}
+  <p>{% for url, n in links.gmail %}<a class="btn" href="{{ url }}" target="_blank" rel="noopener">Open in Gmail{% if links.gmail|length > 1 %} ({{ forloop.counter }} of {{ links.gmail|length }}, {{ n }} addresses){% endif %}</a> {% endfor %}</p>
+  <p>{% for url, n in links.mail %}<a class="btn secondary" href="{{ url }}">Open in mail program{% if links.mail|length > 1 %} ({{ forloop.counter }} of {{ links.mail|length }}, {{ n }} addresses){% endif %}</a> {% endfor %}</p>
+  <p class="muted">Or copy the addresses and paste them into the bcc box of a new email:</p>
+  <textarea readonly rows="3" style="width:100%" onclick="this.select()">{{ audience.addresses|join:", " }}</textarea>
+  <p class="muted">Nothing has been sent. {% if record %}A note was added to each student's record.{% endif %}</p>
+</div>
+{% endif %}
+{% endblock %}

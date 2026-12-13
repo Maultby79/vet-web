@@ -1,0 +1,14 @@
+# Practice copy on the AWS server: ends the HTTPS connection with a certificate Caddy makes for itself (the browser shows a
+# one-time warning), for the server's own address, and passes requests on to the web container. The server's firewall lets
+# in only the VET Coordinator's own internet address, so nobody else can reach this at all.
+{
+	local_certs
+	admin off
+	# A browser that connects to a bare number address sends no server name, and behind AWS the server only knows its
+	# private address, so without this the handshake fails ("tlsv1 alert internal error").
+	default_sni {$SERVER_ADDRESS}
+}
+
+https://{$SERVER_ADDRESS} {
+	reverse_proxy web:8000
+}

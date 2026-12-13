@@ -1,0 +1,13 @@
+{% extends "core/base.html" %}
+{% block content %}
+<h1>Past imports</h1>
+<div class="toolbar"><a class="btn" href="{% url 'import_upload' %}">New import</a></div>
+<table><thead><tr><th>When</th><th>File</th><th>By</th><th>Result</th><th></th></tr></thead><tbody>
+{% for b in batches %}<tr>
+<td>{{ b.created|date:"j M Y H:i" }}</td><td>{{ b.filename }}</td><td>{{ b.user.username|default:"-" }}</td>
+<td>{{ b.get_status_display }}{% if b.status == "applied" %}: {% for label, c in b.summary.counts.items %}{{ label }} +{{ c.create }}/~{{ c.update }}{% if not forloop.last %}, {% endif %}{% endfor %}{% endif %}</td>
+<td>{% if b.pk == latest_id %}<form method="post" action="{% url 'import_undo' b.pk %}" onsubmit="return confirm('Undo this import? Records it added will be removed.')">{% csrf_token %}<button class="btn danger" type="submit">Undo</button></form>{% endif %}</td>
+</tr>{% empty %}<tr><td colspan="5" class="muted">No imports yet.</td></tr>{% endfor %}
+</tbody></table>
+<p class="muted">Only the most recent import can be undone.</p>
+{% endblock %}

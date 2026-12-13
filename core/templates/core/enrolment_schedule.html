@@ -1,0 +1,16 @@
+{% extends "core/base.html" %}
+{% block content %}
+<div style="display:flex;justify-content:space-between;align-items:flex-start;gap:16px;flex-wrap:wrap">
+  <div><h1>Enrolment schedule</h1>
+  <p class="muted" style="margin-top:-8px">Where each active student should be, and when: Monday to Friday, then school-timetable and online classes, AM before PM. Classes with no day set are left out.</p></div>
+  <div class="toolbar"><a class="btn secondary" href="{% url 'class_list' %}">Class lists</a>
+    {% include "core/_print_buttons.html" with cls=" secondary" label="Print" %}
+    <a class="btn secondary" href="{% url 'enrolment_schedule_export' %}">Download as Excel</a></div>
+</div>
+<div class="tablewrap"><table>
+  <thead><tr><th>Day</th><th>Session</th><th>Student ID</th><th>Student</th><th>Provider</th><th>Course</th></tr></thead>
+  <tbody>{% for r in rows %}<tr><td>{{ r.day }}</td><td>{{ r.session }}</td><td>{{ r.student.student_number }}</td>
+    <td><a href="{% url 'student_detail' r.student.pk %}">{{ r.student.surname }}, {{ r.student.first_name }}</a></td><td>{{ r.provider }}</td><td>{{ r.course }}</td></tr>
+  {% empty %}<tr><td colspan="6" class="muted">No active enrolments are in a class with a day set.</td></tr>{% endfor %}</tbody>
+</table></div>
+{% endblock %}

@@ -1,0 +1,74 @@
+# Runs on every push and pull request: the whole test suite against a real PostgreSQL, plus the checks that stop a
+# broken or unsafe change reaching a school. Needs no secrets. The database role is deliberately NOT a superuser and
+# cannot bypass row-level security, exactly like production, so the school-separation tests mean something.
+name: tests
+
+on:
+  push:
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      matrix:
+        python: ["3.12", "3.13"]
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_PASSWORD: ci-admin-only
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 20
+    env:
+      DB_HOST: localhost
+      DB_NAME: vetweb
+      DB_USER: vetweb
+      DB_PASSWORD: ci-only-database-password
+      PGPASSWORD: ci-admin-only
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-python@v6
+        with:
+          python-version: ${{ matrix.python }}
+          cache: pip
+      - name: Create the limited database role (not a superuser, cannot bypass row-level security)
+        run: |
+          psql -h localhost -U postgres -v ON_ERROR_STOP=1 <<SQL
+          CREATE ROLE vetweb LOGIN PASSWORD '${DB_PASSWORD}' NOSUPERUSER NOBYPASSRLS CREATEDB;
+          CREATE DATABASE vetweb OWNER vetweb;
+          SQL
+      - run: pip install -r requirements.txt
+      - name: Django system check
+        run: python manage.py check
+      - name: Models and migrations agree
+        run: python manage.py makemigrations --check --dry-run
+      - name: Production-settings check (fails on any warning)
+        env:
+          DJANGO_DEBUG: "0"
+          DJANGO_SECRET_KEY: ci-only-secret-key-not-used-anywhere-else-0123456789abcdef
+        run: python manage.py check --deploy --fail-level WARNING
+      - name: Tests
+        run: python manage.py test core --noinput
+
+  dependencies:
+    # Known-vulnerability scan of the libraries we depend on. Reported, but doesn't block a change.
+    runs-on: ubuntu-latest
+    continue-on-error: true
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.12"
+      - run: pip install pip-audit
+      - run: pip-audit -r requirements.txt

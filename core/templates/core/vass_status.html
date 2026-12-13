@@ -1,0 +1,27 @@
+{% extends "core/base.html" %}
+{% block content %}
+<div style="display:flex;justify-content:space-between;align-items:flex-start;gap:16px;flex-wrap:wrap">
+  <div><h1>VASS status</h1>
+  <p class="muted" style="margin-top:-8px">Every active enrolment: whether it is ready to enter in VASS{% if see_units %} (its units are set up){% endif %}, and whether it has been entered.
+  An enrolment that changes after it was entered comes back here with the reason.</p></div>
+  <div class="toolbar">{% include "core/_print_buttons.html" with cls=" secondary" label="Print" %}
+    <a class="btn secondary" href="{% url 'vass_status_export' %}">Download as Excel</a></div>
+</div>
+<div class="tabs">
+  <a class="{% if show == 'all' %}on{% endif %}" href="?show=all">All ({{ counts.all }})</a>
+  <a class="{% if show == 'notentered' %}on{% endif %}" href="?show=notentered">Not entered in VASS ({{ counts.notentered }})</a>
+  {% if see_units %}<a class="{% if show == 'problems' %}on{% endif %}" href="?show=problems">Not ready ({{ counts.problems }})</a>{% endif %}
+</div>
+{% for g in groups %}
+  <h2>{{ g.heading }}</h2>
+  <div class="tablewrap"><table>
+    <thead><tr><th>Student</th><th>Year</th><th>Study year</th><th>Scored</th>{% if see_units %}<th>Units</th><th>Ready?</th>{% endif %}<th>In VASS</th><th>Why it is back</th></tr></thead>
+    <tbody>{% for r in g.rows %}<tr>
+      <td>{{ r.enrolment.student.surname }}, {{ r.enrolment.student.first_name }}</td><td>{{ r.enrolment.student.year_level }}</td>
+      <td>{{ r.enrolment.year_of_study }}</td><td>{{ r.enrolment.scored|default:"-" }}</td>
+      {% if see_units %}<td>{{ r.linked }} of {{ r.total }}</td><td>{% if r.ready %}Ready{% else %}<span class="pill warn2">{{ r.label }}</span>{% endif %}</td>{% endif %}
+      <td>{% if r.enrolment.vass_confirmed %}{{ r.vass }}{% elif r.enrolment.was_entered_in_vass %}<span class="pill warn2">Needs update</span>{% else %}<span class="pill">Not yet</span>{% endif %}</td>
+      <td class="muted">{{ r.enrolment.vass_update_reason }}</td></tr>{% endfor %}</tbody>
+  </table></div>
+{% empty %}<p class="muted">Nothing to show here.</p>{% endfor %}
+{% endblock %}

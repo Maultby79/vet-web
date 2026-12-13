@@ -1,0 +1,40 @@
+{% extends "core/base.html" %}
+{% block content %}
+{% if tabs %}<div class="tabs">{% for url, name, on in tabs %}<a href="{% url url %}" class="{% if on %}on{% endif %}">{{ name }}</a>{% endfor %}</div>{% endif %}
+<div class="toolbar" style="justify-content:space-between">
+  <h1 style="margin:0">Staff &amp; access</h1>
+  <a class="btn" href="{% url 'staff_invite' %}">Invite a colleague</a>
+</div>
+<p class="muted">Choose who at your school can sign in and what each person can do. Every change is kept in the change log with your reason.</p>
+
+{% if releases %}
+<div class="panel" style="border-left:4px solid var(--accent);margin-bottom:20px">
+  <strong>New features ready to switch on</strong>
+  <p class="muted" style="margin:6px 0 10px">These are hidden from everyone at your school until you turn them on and choose which roles get them.</p>
+  {% for r in releases %}<div style="margin-bottom:8px"><strong>{{ r.name }}</strong> <span class="muted">{{ r.blurb }}</span>
+    <a class="btn" style="margin-left:8px" href="{% url 'release_enable' r.key %}">Choose who gets it</a></div>{% endfor %}
+</div>
+{% endif %}
+
+{% if new_link %}
+<div class="panel" style="border-left:4px solid var(--green, #2FAE6A);margin-bottom:20px">
+  <strong>Invitation link for {{ new_link.email }}</strong>
+  <p class="muted" style="margin:6px 0">Send it to them yourself. It works once, for {{ days }} days, and is shown only now. They sign in with their Google or Microsoft account.</p>
+  <input type="text" readonly value="{{ new_link.url }}" style="width:100%;max-width:none" onclick="this.select()">
+</div>
+{% endif %}
+
+<div class="tablewrap"><table><thead><tr><th>Person</th><th>Role</th><th>Status</th><th></th></tr></thead><tbody>
+{% for r in rows %}<tr>
+<td>{{ r.u.get_full_name|default:r.u.username }}{% if r.u.email %}<div class="muted" style="font-size:13px">{{ r.u.email }}</div>{% endif %}</td>
+<td>{{ r.role }}{% if r.custom %} <span class="pill">Customised</span>{% endif %}</td>
+<td>{% if not r.u.is_active %}<span class="pill warn2">Deactivated</span>{% else %}{{ r.state }}{% endif %}</td>
+<td class="actions">{% if r.can_manage %}<a href="{% url 'staff_edit' r.u.pk %}">Change access</a>{% else %}<span class="muted">You</span>{% endif %}</td>
+</tr>{% endfor %}
+</tbody></table></div>
+
+<h2>What the roles mean</h2>
+<div class="panel"><dl class="kv" style="grid-template-columns:200px 1fr">
+{% for label, desc in roles %}<dt>{{ label }}</dt><dd>{{ desc }}</dd>{% endfor %}
+</dl></div>
+{% endblock %}

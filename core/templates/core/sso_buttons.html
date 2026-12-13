@@ -1,0 +1,8 @@
+{% load socialaccount %}
+{% for p in providers %}
+  <form method="post" action="{% provider_login_url p process='login' %}" style="margin:0 0 10px">{% csrf_token %}
+    <button class="btn" type="submit" style="min-width:260px">
+      Continue with {% if p == 'google' %}Google{% else %}Microsoft{% endif %}
+    </button>
+  </form>
+{% endfor %}

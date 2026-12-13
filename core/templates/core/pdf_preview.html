@@ -1,0 +1,41 @@
+{% extends "core/base.html" %}
+{% block content %}
+<h1>Check before saving</h1>
+<p class="muted" style="margin-top:-8px">{{ batch.provider.name }} &middot; {{ format_name }} &middot; nothing has been saved yet.</p>
+<div class="card" style="margin:12px 0">
+  <strong>Files read:</strong> {{ ok_files|length }}{% if bad_files %} &middot; <strong>could not be read:</strong> {{ bad_files|length }}{% endif %}
+  <ul>{% for f in ok_files %}<li>{{ f.name }} &mdash; {{ f.course|default:"course not shown" }}, {{ f.rows }} result{{ f.rows|pluralize }}</li>{% endfor %}
+  {% for f in bad_files %}<li><strong>{{ f.name }}</strong> &mdash; {{ f.error }}</li>{% endfor %}</ul>
+</div>
+<p><strong>{{ plan.add|length }}</strong> to add &middot; <strong>{{ plan.change|length }}</strong> to change &middot;
+  {{ plan.same }} already the same &middot; {{ plan.left }} left as they are &middot; <strong>{{ plan.flagged|length }}</strong> need attention</p>
+
+{% if unmapped %}
+<div class="card" style="margin:12px 0"><h3 style="margin-top:0">Words we don't have a meaning for yet</h3>
+  <p class="muted">Say what each of {{ batch.provider.name }}'s words means. This is remembered for next time. Choosing "Skip" leaves those rows out of this import.</p>
+  <form method="post">{% csrf_token %}<input type="hidden" name="step" value="mappings">
+  <table><thead><tr><th>Provider's word</th><th>Rows</th><th>Means</th></tr></thead><tbody>
+  {% for native, n in unmapped %}<tr><td>{{ native|default:"(blank)" }}<input type="hidden" name="native" value="{{ native }}"></td><td>{{ n }}</td>
+    <td><select name="maps_to"><option value="skip">Skip</option>{% for v, label in maps %}<option value="{{ v }}">{{ label }}</option>{% endfor %}</select></td></tr>{% endfor %}
+  </tbody></table>
+  <p><button class="btn" type="submit">Save meanings and check again</button></p></form></div>
+{% endif %}
+
+{% if plan.change %}<h3>Results that would change</h3>
+<div class="tablewrap"><table><thead><tr><th>Student</th><th>Unit</th><th>Now</th><th>Would become</th></tr></thead><tbody>
+{% for c in plan.change %}<tr><td>{{ c.student }}</td><td>{{ c.unit_code }}</td><td>{{ c.old|default:"-" }}</td><td><strong>{{ c.code|default:"-" }}</strong></td></tr>{% endfor %}</tbody></table></div>{% endif %}
+
+{% if plan.add %}<h3>Units that would be added for the student</h3>
+<p class="muted">The student isn't recorded as doing these yet. Adding them also flags the enrolment for VASS.</p>
+<div class="tablewrap"><table><thead><tr><th>Student</th><th>Unit</th><th>Result</th></tr></thead><tbody>
+{% for c in plan.add %}<tr><td>{{ c.student }}</td><td>{{ c.unit_code }}</td><td>{{ c.code|default:"-" }}</td></tr>{% endfor %}</tbody></table></div>{% endif %}
+
+{% if grouped %}<h3>Needs attention (these rows will be skipped)</h3>
+{% for why, labels in grouped %}<details style="margin:6px 0"><summary>{{ labels|length }} &mdash; {{ why }}</summary>
+<ul>{% for l in labels|slice:":50" %}<li>{{ l }}</li>{% endfor %}{% if labels|length > 50 %}<li class="muted">and {{ labels|length|add:"-50" }} more</li>{% endif %}</ul></details>{% endfor %}{% endif %}
+
+<form method="post" style="margin-top:18px;display:flex;gap:8px;flex-wrap:wrap">{% csrf_token %}
+  {% if not nothing %}<button class="btn" type="submit" name="step" value="confirm">Save {{ plan.add|length }} added and {{ plan.change|length }} changed</button>{% else %}<span class="muted">Nothing to save from these files.</span>{% endif %}
+  <button class="btn secondary" type="submit" formaction="{% url 'pdf_cancel' batch.pk %}">Cancel</button>
+</form>
+{% endblock %}

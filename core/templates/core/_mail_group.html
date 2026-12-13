@@ -1,0 +1,10 @@
+{# an "email this group" box: opens a draft in the person's own mail program with everyone in bcc; nothing is sent from here #}
+<details class="mailbox" style="margin:4px 0"><summary class="muted" style="cursor:pointer">Email these {{ m.count }} student{{ m.count|pluralize }}</summary>
+  <div style="padding:6px 0 10px">
+    {% if m.own_link %}<a class="btn secondary" href="{{ m.own_link }}">Draft to the {{ m.own|length }} student address{{ m.own|length|pluralize:"," }}</a>{% endif %}
+    {% if m.guardian_link %}<a class="btn secondary" href="{{ m.guardian_link }}">Draft to the {{ m.guardian|length }} guardian address{{ m.guardian|length|pluralize:"es" }}</a>{% endif %}
+    {% if not m.own_link and not m.guardian_link %}<span class="muted">No email addresses on record for this group.</span>{% endif %}
+    <div class="muted" style="margin-top:4px">{% if m.own_missing %}{{ m.own_missing }} with no student email. {% endif %}{% if m.guardian_missing %}{{ m.guardian_missing }} with no guardian email. {% endif %}Opens a draft in your mail program with everyone in bcc; nothing is sent from here.</div>
+    {% if m.own_text %}<div style="margin-top:6px"><span class="muted">Student addresses to copy:</span><br><textarea readonly rows="2" style="width:100%" onclick="this.select()">{{ m.own_text }}</textarea></div>{% endif %}
+    {% if m.guardian_text %}<div style="margin-top:6px"><span class="muted">Guardian addresses to copy:</span><br><textarea readonly rows="2" style="width:100%" onclick="this.select()">{{ m.guardian_text }}</textarea></div>{% endif %}
+  </div></details>

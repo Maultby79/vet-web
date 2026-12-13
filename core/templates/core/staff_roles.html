@@ -1,0 +1,55 @@
+{% extends "core/base.html" %}
+{% block content %}
+<div class="tabs">{% for url, name, on in tabs %}<a href="{% url url %}" class="{% if on %}on{% endif %}">{{ name }}</a>{% endfor %}</div>
+<h1>Roles</h1>
+<p class="muted" style="margin-top:-8px">Choose what each role includes at your school. A change applies to everyone in that role, including people you invite later. You can still adjust one person from the People tab. Every change needs a reason and is kept in the change log.</p>
+
+{% for r in rows %}
+<div class="panel" style="margin-bottom:16px">
+  <div class="toolbar" style="margin-bottom:4px">
+    <h2 style="margin:0">{{ r.label }}</h2>
+    {% if r.custom %}<span class="pill">Changed for your school</span>{% else %}<span class="pill" style="background:#eef2f7;color:var(--muted)">Standard</span>{% endif %}
+    <span class="muted" style="margin-left:auto">{{ r.people }} active {{ r.people|pluralize:"person,people" }}</span>
+  </div>
+  <p class="muted" style="margin:0 0 10px">{{ r.desc }}</p>
+  {% if r.locked %}
+    <p>The VET Coordinator always has everything, so this role can't be changed.</p>
+  {% else %}
+  <form method="post" action="{% url 'staff_role_save' r.key %}" class="rolebox">{% csrf_token %}
+    {% for name, items in r.groups %}
+      <p style="margin:12px 0 6px"><strong>{{ name }}</strong></p>
+      {% for key, label in items %}
+      <label style="display:block;margin:0 0 5px"><input type="checkbox" name="features" value="{{ key }}" {% if key in r.has %}checked{% endif %}> {{ label }}</label>
+      {% endfor %}
+    {% endfor %}
+    <p style="margin-top:14px"><label for="why-{{ r.key }}">Why are you changing this role?</label><br>
+    <textarea id="why-{{ r.key }}" name="reason" rows="2" required style="width:100%;max-width:440px"></textarea></p>
+    <button class="btn" type="submit">Save {{ r.label }}</button>
+    {% if r.custom %}<button class="btn secondary" type="submit" formaction="{% url 'staff_role_reset' r.key %}">Back to standard</button>{% endif %}
+  </form>
+  {% endif %}
+</div>
+{% endfor %}
+{{ implies|json_script:"implies" }}
+<script>
+(function () {
+  var implies = JSON.parse(document.getElementById("implies").textContent);
+  document.querySelectorAll("form.rolebox").forEach(function (form) {
+    var boxes = Array.prototype.slice.call(form.querySelectorAll("input[type=checkbox]"));
+    function box(v) { return boxes.filter(function (b) { return b.value === v; })[0]; }
+    boxes.forEach(function (b) { b.addEventListener("change", function () {
+      if (b.checked) {
+        var again = true;
+        while (again) { again = false;
+          boxes.forEach(function (c) { if (c.checked) { (implies[c.value] || []).forEach(function (need) {
+            var n = box(need); if (n && !n.checked) { n.checked = true; again = true; } }); } }); }
+      } else {
+        var stack = [b.value];
+        while (stack.length) { var gone = stack.pop();
+          boxes.forEach(function (o) { if (o.checked && (implies[o.value] || []).indexOf(gone) !== -1) { o.checked = false; stack.push(o.value); } }); }
+      }
+    }); });
+  });
+})();
+</script>
+{% endblock %}

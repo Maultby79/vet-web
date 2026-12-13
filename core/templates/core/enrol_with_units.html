@@ -1,0 +1,30 @@
+{% extends "core/base.html" %}
+{% block content %}
+<div class="tabs"><a href="{% url 'results_home' %}">← Results</a></div>
+<h1>Enrol a student and choose their units</h1>
+<p class="muted" style="margin-top:-8px">Core units come pre-ticked. Electives are your choice. Units the student already has can't be added twice.</p>
+<form method="get" class="toolbar" style="flex-wrap:wrap;gap:10px">
+  <select name="student" aria-label="Student"><option value="">Choose a student…</option>
+    {% for s in students %}<option value="{{ s.pk }}" {% if student and student.pk == s.pk %}selected{% endif %}>{{ s.surname }}, {{ s.first_name }} ({{ s.student_number }})</option>{% endfor %}</select>
+  <select name="offering" aria-label="Course offering" style="max-width:560px"><option value="">Choose a course offering…</option>
+    {% for pk, label in offerings %}<option value="{{ pk }}" {% if offering and offering.pk == pk %}selected{% endif %}>{{ label }}</option>{% endfor %}</select>
+  <select name="year" aria-label="Year of study"><option value="1st" {% if year == '1st' %}selected{% endif %}>1st year</option><option value="2nd" {% if year == '2nd' %}selected{% endif %}>2nd year</option></select>
+  <button class="btn secondary" type="submit">Show units</button>
+</form>
+{% if student and offering %}
+<h2>{{ student.surname }}, {{ student.first_name }} — {{ offering }}</h2>
+{% if enrolment %}<p class="muted">Already enrolled ({{ year }} year). Adding units to the existing enrolment.</p>{% else %}<p class="muted">Not enrolled yet. Saving will enrol them as well.</p>{% endif %}
+{% if rows %}
+<form method="post">{% csrf_token %}
+<input type="hidden" name="student" value="{{ student.pk }}"><input type="hidden" name="offering" value="{{ offering.pk }}"><input type="hidden" name="year" value="{{ year }}">
+<div class="tablewrap"><table>
+  <thead><tr><th style="width:70px">Doing</th><th>Unit</th><th>Type</th><th class="num">Hours</th></tr></thead>
+  <tbody>{% for r in rows %}<tr>
+    <td>{% if r.have %}<span class="chip">Already</span>{% else %}<input type="checkbox" name="units" value="{{ r.u.pk }}" id="u{{ r.u.pk }}" {% if r.ticked %}checked{% endif %} aria-label="Doing {{ r.u.unit_code }}">{% endif %}</td>
+    <td><label for="u{{ r.u.pk }}">{{ r.u }}</label></td><td>{{ r.u.unit_type|default:"" }}</td><td class="num">{{ r.u.nominal_hours|default:"" }}</td></tr>{% endfor %}</tbody>
+</table></div>
+<p><button class="btn" type="submit" name="save" value="1">{% if enrolment %}Add the ticked units{% else %}Enrol and add the ticked units{% endif %}</button></p>
+</form>
+{% else %}<p class="muted">This course offering has no units yet. {% if user.can_edit %}<a href="{% url 'units_bulk' %}?offering={{ offering.pk }}">Add its units</a>.{% endif %}</p>{% endif %}
+{% endif %}
+{% endblock %}

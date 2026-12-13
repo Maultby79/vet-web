@@ -1,0 +1,20 @@
+{% extends "core/base.html" %}
+{% block content %}
+<div class="tabs"><a href="{% url 'results_home' %}">← Enter results</a><a href="{% url 'student_detail' student.pk %}">Student page</a></div>
+<h1>{{ student.surname }}, {{ student.first_name }} <span class="muted" style="font-weight:500">· {{ student.student_number }}</span></h1>
+{% if sections %}
+<form method="post">{% csrf_token %}
+{% for s in sections %}
+  <h2>{{ s.heading }} <span class="muted" style="font-weight:500">· {{ s.e.year_of_study }} year · {{ s.e.status }}</span></h2>
+  {% if s.rows %}<div class="tablewrap"><table>
+    <thead><tr><th>Unit</th><th>Type</th><th style="width:150px">Result</th><th>Entered</th></tr></thead>
+    <tbody>{% for r in s.rows %}<tr><td>{{ r.unit }}</td><td>{{ r.unit.unit_type|default:"" }}</td>
+      <td><select name="r_{{ r.pk }}" aria-label="Result for {{ r.unit.unit_code }}">{% for c in codes %}<option value="{{ c }}" {% if r.result_code == c %}selected{% endif %}>{{ c|default:"-" }}</option>{% endfor %}</select></td>
+      <td class="muted">{% if r.date_entered %}{{ r.date_entered|date:"j M Y" }}{% endif %}{% if r.vass_confirmed %} · in VASS{% endif %}</td></tr>{% endfor %}</tbody>
+  </table></div>
+  {% else %}<p class="muted">No units assigned. <a href="{% url 'enrol_with_units' %}?student={{ student.pk }}&offering={{ s.e.offering_id }}&year={{ s.e.year_of_study }}">Choose their units</a>.</p>{% endif %}
+{% endfor %}
+<p><button class="btn" type="submit">Save results</button></p>
+</form>
+{% else %}<p class="muted">Not enrolled in anything yet. <a href="{% url 'enrol_with_units' %}?student={{ student.pk }}">Enrol them and choose units</a>.</p>{% endif %}
+{% endblock %}

@@ -1,0 +1,17 @@
+{% extends "core/base.html" %}
+{% block content %}
+<div style="display:flex;justify-content:space-between;align-items:flex-start;gap:16px;flex-wrap:wrap">
+  <div><h1>Weekly timetable</h1>
+  <p class="muted" style="margin-top:-8px">Every scheduled class, Monday to Friday then school-timetable and online classes. "Bus" means a non-local provider on a weekday.
+  {% if unscheduled %}{{ unscheduled }} class{{ unscheduled|pluralize:"es" }} with no day set {{ unscheduled|pluralize:"isn't,aren't" }} shown.{% endif %}</p></div>
+  <div class="toolbar"><a class="btn secondary" href="{% url 'bus_runs' %}">Bus runs</a>
+    {% include "core/_print_buttons.html" with cls=" secondary" label="Print" %}
+    <a class="btn secondary" href="{% url 'timetable_export' %}">Download as Excel</a></div>
+</div>
+<div class="tablewrap"><table>
+  <thead><tr><th>Day</th><th>Session</th><th>Course</th><th>Provider</th><th>Campus</th><th class="num">Students</th><th>Bus</th></tr></thead>
+  <tbody>{% for r in rows %}<tr><td>{{ r.day }}</td><td>{{ r.session }}</td><td>{{ r.course }}</td><td>{{ r.provider }}</td><td>{{ r.campus }}</td>
+    <td class="num">{{ r.students }}</td><td>{% if r.bus %}<span class="pill warn2">Bus</span>{% endif %}</td></tr>
+  {% empty %}<tr><td colspan="7" class="muted">No classes have a day set yet.</td></tr>{% endfor %}</tbody>
+</table></div>
+{% endblock %}

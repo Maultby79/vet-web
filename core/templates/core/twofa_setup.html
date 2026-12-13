@@ -1,0 +1,22 @@
+{% extends "core/base.html" %}
+{% block content %}
+<h1>Set up two-step sign-in</h1>
+<p class="muted" style="margin-top:-8px">{% if required %}Your role needs this before you can use the site.{% else %}An extra check that protects your account.{% endif %}</p>
+<div class="card" style="max-width:640px">
+  <ol>
+    <li>Install an authenticator app on your phone (Google Authenticator, Microsoft Authenticator, Authy or similar).</li>
+    <li>In the app tap <em>+</em> or <em>Add account</em>, choose <em>Scan a QR code</em>, and point the app's own scanner at the picture below.
+      Don't use your phone's ordinary camera for this: it can only offer to copy the text. If scanning doesn't work, choose <em>Enter a setup key</em> and type the key under the picture.</li>
+    <li>Type the 6-digit code the app shows now.</li>
+  </ol>
+  <style>#qr-box svg{display:block;width:100%;height:100%}</style>
+  <div id="qr-box" style="width:220px;height:220px;margin-bottom:12px">{{ qr }}</div>
+  <p style="margin-top:0">Setup key, if you can't scan: <code id="setup-key" style="font-size:15px;letter-spacing:.08em">{{ secret_spaced }}</code></p>
+  <form method="post">{% csrf_token %}
+    <input type="hidden" name="next" value="{{ next }}">
+    {% if error %}<p style="color:#b00020">{{ error }}</p>{% endif %}
+    <p><label>6-digit code<br><input name="code" inputmode="numeric" autocomplete="one-time-code" maxlength="8" autofocus required style="width:160px;font-size:20px;letter-spacing:.2em"></label></p>
+    <button class="btn" type="submit">Turn on</button>
+  </form>
+</div>
+{% endblock %}

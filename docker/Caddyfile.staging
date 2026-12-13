@@ -1,0 +1,10 @@
+# Ends the HTTPS connection for the staging copy with a certificate Caddy makes for itself, and passes requests
+# on to the web container (adding the X-Forwarded-Proto header the app relies on).
+{
+	local_certs
+	admin off
+}
+
+localhost:443 {
+	reverse_proxy web:8000
+}

@@ -1,0 +1,12 @@
+Django>=6.1,<6.2
+psycopg[binary]>=3.2
+django-allauth[socialaccount]>=65.0,<66
+openpyxl>=3.1,<4
+defusedxml>=0.7
+pdfplumber>=0.11,<0.12
+pyotp>=2.9,<3
+segno>=1.6,<2
+cryptography>=42
+gunicorn>=23,<24
+whitenoise>=6.7,<7
+tzdata>=2024.1

@@ -1,0 +1,21 @@
+{% extends "core/base.html" %}
+{% block content %}
+<div style="display:flex;justify-content:space-between;align-items:flex-start;gap:16px;flex-wrap:wrap">
+  <div><h1>Attendance report</h1>
+  <p class="muted" style="margin-top:-8px">Lowest attendance first. A student with no roll taken shows a dash, not 0%. Present, late and left early count as attended.</p></div>
+  <div class="toolbar">{% include "core/_print_buttons.html" with cls=" secondary" label="Print" %}
+    <a class="btn secondary" href="{% url 'attendance_report_export' %}?class={{ only }}&under={{ under }}">Download as Excel</a></div>
+</div>
+<form method="get" class="toolbar" style="margin:12px 0">
+  <label>Class <select name="class" onchange="this.form.submit()"><option value="">All classes</option>
+    {% for c in choices %}<option value="{{ c.o.pk }}-{{ c.yos }}" {% if only == c.o.pk|stringformat:'s'|add:'-'|add:c.yos %}selected{% endif %}>{{ c.label }}</option>{% endfor %}</select></label>
+  <label>Under (%) <input type="text" name="under" value="{{ under }}" style="width:70px" inputmode="numeric" placeholder="any"></label>
+  <button class="btn secondary" type="submit">Show</button><span class="muted">{{ total }} students</span>
+</form>
+{% for g in groups %}<h3 style="margin:18px 0 6px">{{ g.heading }}</h3>
+<div class="tablewrap"><table><thead><tr><th>Student</th><th class="num">Rolls</th><th class="num">Absent</th><th class="num">Late</th><th class="num">Left early</th><th class="num">Attendance</th></tr></thead><tbody>
+{% for r in g.rows %}<tr><td><a href="{% url 'student_detail' r.e.student.pk %}">{{ r.e.student.surname }}, {{ r.e.student.first_name }}</a></td>
+  <td class="num">{{ r.rolls }}</td><td class="num">{{ r.absent }}</td><td class="num">{{ r.late }}</td><td class="num">{{ r.left }}</td>
+  <td class="num">{% if r.pct is None %}&mdash;{% else %}{{ r.pct }}%{% endif %}</td></tr>{% endfor %}</tbody></table></div>
+{% empty %}<p class="muted">Nothing to show.</p>{% endfor %}
+{% endblock %}

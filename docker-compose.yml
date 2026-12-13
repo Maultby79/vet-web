@@ -1,0 +1,36 @@
+# Local development stack: the web app plus its PostgreSQL database.
+#   cp .env.example .env     (then fill in the values - .env is never committed)
+#   docker compose up --build
+services:
+  db:
+    image: postgres:16
+    environment:
+      POSTGRES_PASSWORD: ${POSTGRES_ADMIN_PASSWORD:?set POSTGRES_ADMIN_PASSWORD in .env}
+      VET_DB_PASSWORD: ${VET_DB_PASSWORD:?set VET_DB_PASSWORD in .env}
+    volumes:
+      - dbdata:/var/lib/postgresql/data
+      - ./docker/db-init.sh:/docker-entrypoint-initdb.d/10-db-init.sh:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres"]
+      interval: 3s
+      timeout: 3s
+      retries: 20
+    # No "ports": the database is only reachable from the web container, not from the network.
+
+  web:
+    build: .
+    env_file: .env
+    environment:
+      DB_HOST: db
+      DB_NAME: vetweb
+      DB_USER: vetweb
+      DB_PASSWORD: ${VET_DB_PASSWORD}
+    depends_on:
+      db:
+        condition: service_healthy
+    # Bound to this computer only (127.0.0.1), not the wider network.
+    ports:
+      - "127.0.0.1:8000:8000"
+
+volumes:
+  dbdata:

@@ -1,0 +1,63 @@
+# STAGING copy: runs the app the way production will (gunicorn, DJANGO_DEBUG=0, HTTPS, two-step sign-in ON,
+# production security settings) on this computer, with DEMO data only. Never put real student data in it.
+#
+#   cp .env.staging.example .env.staging        (fill in the three values; .env.staging is never committed)
+#   docker compose -p vetstaging -f docker-compose.staging.yml --env-file .env.staging up --build
+#   docker compose -p vetstaging -f docker-compose.staging.yml exec web python manage.py seed_demo
+#   open https://localhost:8443     (the browser warns about the certificate: it is the proxy's own local one)
+#
+# Separate project name (-p vetstaging) means separate containers and its own database volume, so it can't touch the
+# development stack. `docker compose -p vetstaging -f docker-compose.staging.yml down -v` deletes it completely.
+services:
+  db:
+    image: postgres:16
+    environment:
+      POSTGRES_PASSWORD: ${POSTGRES_ADMIN_PASSWORD:?set POSTGRES_ADMIN_PASSWORD in .env.staging}
+      VET_DB_PASSWORD: ${VET_DB_PASSWORD:?set VET_DB_PASSWORD in .env.staging}
+    volumes:
+      - dbdata:/var/lib/postgresql/data
+      - ./docker/db-init.sh:/docker-entrypoint-initdb.d/10-db-init.sh:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres"]
+      interval: 3s
+      timeout: 3s
+      retries: 20
+
+  web:
+    build: .
+    # The access log records the path only, never the query string (which can contain a student's name).
+    command: >
+      sh -c "python manage.py migrate --noinput &&
+             python manage.py collectstatic --noinput &&
+             gunicorn config.wsgi:application --bind 0.0.0.0:8000 --workers 3
+             --access-logfile - --access-logformat '%(h)s %(t)s \"%(m)s %(U)s\" %(s)s %(b)s'"
+    environment:
+      DJANGO_DEBUG: "0"
+      DJANGO_SECRET_KEY: ${STAGING_SECRET_KEY:?set STAGING_SECRET_KEY in .env.staging (50+ random characters)}
+      DJANGO_ALLOWED_HOSTS: localhost
+      DJANGO_CSRF_TRUSTED_ORIGINS: https://localhost:8443
+      VET_BEHIND_PROXY: "1"            # trust the proxy's X-Forwarded-Proto header (only ever set this behind a proxy)
+      VET_HSTS_SECONDS: "0"            # staging shares the name "localhost" with development, so no browser pinning
+      VET_ALLOW_PASSWORD_LOGIN: "1"    # demo logins only; staging is bound to this computer and holds invented data
+      DB_HOST: db
+      DB_NAME: vetweb
+      DB_USER: vetweb
+      DB_PASSWORD: ${VET_DB_PASSWORD}
+    depends_on:
+      db:
+        condition: service_healthy
+    # No published ports: only the proxy below can reach it.
+
+  proxy:
+    image: caddy:2
+    volumes:
+      - ./docker/Caddyfile.staging:/etc/caddy/Caddyfile:ro
+      - caddydata:/data
+    ports:
+      - "127.0.0.1:8443:443"           # this computer only, not the wider network
+    depends_on:
+      - web
+
+volumes:
+  dbdata:
+  caddydata:

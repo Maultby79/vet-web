@@ -1,0 +1,19 @@
+{% extends "core/base.html" %}
+{% block content %}
+<h1>Course breakdown</h1>
+<div class="toolbar">{% include "core/_print_buttons.html" with cls=" secondary" label="Print" %}</div>
+<p class="muted" style="margin-top:-8px">How many students are enrolled in each course (active enrolments). Numbers only: no student details.</p>
+{% for c in courses %}
+  <h2>{{ c.course.code }} — {{ c.course.name }} <span class="muted" style="font-weight:500">· {{ c.total }} enrolled</span></h2>
+  <div class="tablewrap"><table>
+    <thead><tr><th>Provider</th><th>Campus</th>{% if when_ok %}<th>Day</th><th>Session</th>{% endif %}<th class="num">Enrolled</th></tr></thead>
+    <tbody>
+    {% for r in c.rows %}<tr><td>{{ r.provider }}</td><td>{{ r.campus }}</td>{% if when_ok %}<td>{{ r.day }}</td><td>{{ r.session }}</td>{% endif %}<td class="num">{{ r.active }}</td></tr>{% endfor %}
+    <tr class="total"><td colspan="{% if when_ok %}4{% else %}2{% endif %}">All offerings of this course</td><td class="num">{{ c.total }}</td></tr>
+    </tbody>
+  </table></div>
+{% empty %}
+  <p class="muted">No courses to show yet.</p>
+{% endfor %}
+{% if courses %}<p class="muted">{{ grand_total }} active enrolment{{ grand_total|pluralize }} across all courses.</p>{% endif %}
+{% endblock %}

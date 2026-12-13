@@ -1,0 +1,100 @@
+{% extends "core/base.html" %}
+{% block content %}
+<div class="toolbar"><a class="btn secondary" href="{% url 'staff_list' %}">← Staff &amp; access</a></div>
+<h1>{% if creating %}Invite a colleague{% else %}Change access: {{ person.first_name }} {{ person.last_name }}{% endif %}</h1>
+{% if not creating %}<p class="muted">{{ person.email }} · {{ state }}</p>{% endif %}
+
+<div class="panel">
+<form method="post" id="staff-form">{% csrf_token %}
+  {{ form.non_field_errors }}
+  {% if creating %}<p>{{ form.email.label_tag }}<br>{{ form.email }}{{ form.email.errors }}</p>{% endif %}
+  <p>{{ form.first_name.label_tag }}<br>{{ form.first_name }}</p>
+  <p>{{ form.last_name.label_tag }}<br>{{ form.last_name }}</p>
+
+  <p><strong>Role</strong></p>{{ form.role.errors }}
+  {% for key, label, desc in roles %}
+  <label style="display:block;margin:0 0 8px"><input type="radio" name="role" value="{{ key }}" {% if form.role.value == key %}checked{% endif %}>
+    <strong>{{ label }}</strong> <span class="muted">{{ desc }}</span></label>
+  {% endfor %}
+
+  <p style="margin-top:20px"><strong>{{ form.features.label }}</strong><br><span class="muted">{{ form.features.help_text }}</span></p>
+  <div id="features">
+  {% for name, items in groups %}
+    <p style="margin:14px 0 6px"><strong>{{ name }}</strong></p>
+    {% for key, label in items %}
+    <label style="display:block;margin:0 0 6px"><input type="checkbox" name="features" value="{{ key }}" {% if key in form.features.value %}checked{% endif %}> {{ label }}</label>
+    {% endfor %}
+  {% endfor %}
+  </div>
+
+  {% if not creating %}
+  <p style="margin-top:20px">{{ form.reason.label_tag }}<br>{{ form.reason }}{{ form.reason.errors }}</p>
+  {% endif %}
+  <button class="btn" type="submit">{% if creating %}Create invitation{% else %}Save{% endif %}</button>
+</form>
+{{ presets|json_script:"presets" }}
+{{ implies|json_script:"implies" }}
+<script>
+(function () {
+  var presets = JSON.parse(document.getElementById("presets").textContent);
+  var implies = JSON.parse(document.getElementById("implies").textContent);
+  var boxes = Array.prototype.slice.call(document.querySelectorAll("#features input[type=checkbox]"));
+  var radios = document.querySelectorAll("input[name=role]");
+  function role() { var r = document.querySelector("input[name=role]:checked"); return r ? r.value : null; }
+  function box(v) { return boxes.filter(function (b) { return b.value === v; })[0]; }
+  function apply() {
+    var on = presets[role()] || [];
+    boxes.forEach(function (b) { b.checked = on.indexOf(b.value) !== -1; });
+  }
+  // ticking something ticks what it needs; unticking something unticks what needs it
+  function settle(changed) {
+    var again = true;
+    while (again) {
+      again = false;
+      boxes.forEach(function (b) {
+        if (b.checked) { (implies[b.value] || []).forEach(function (need) {
+          var n = box(need); if (n && !n.checked) { n.checked = true; again = true; } }); }
+      });
+    }
+  }
+  boxes.forEach(function (b) { b.addEventListener("change", function () {
+    if (!b.checked) {
+      var stack = [b.value];
+      while (stack.length) { var gone = stack.pop();
+        boxes.forEach(function (o) { if (o.checked && (implies[o.value] || []).indexOf(gone) !== -1) { o.checked = false; stack.push(o.value); } }); }
+    } else { settle(b); }
+  }); });
+  radios.forEach(function (r) { r.addEventListener("change", apply); });
+})();
+</script>
+
+{% if not creating %}
+<form method="post" action="{% url 'staff_active' person.pk %}" style="margin-top:28px">{% csrf_token %}
+  <h2>{% if person.is_active %}Stop this person signing in{% else %}Let this person sign in again{% endif %}</h2>
+  <p class="muted">Their name stays on past changes in the change log.</p>
+  <p><label for="act-reason">Why?</label><br>
+  <textarea id="act-reason" name="reason" rows="2" required style="width:100%;max-width:440px"></textarea></p>
+  <input type="hidden" name="action" value="{% if person.is_active %}deactivate{% else %}reactivate{% endif %}">
+  <button class="btn {% if person.is_active %}danger{% endif %}" type="submit">{% if person.is_active %}Deactivate{% else %}Reactivate{% endif %}</button>
+</form>
+{% if twofa %}
+<form method="post" action="{% url 'staff_reset_2fa' person.pk %}" style="margin-top:20px">{% csrf_token %}
+  <h2>Two-step sign-in</h2>
+  {% if person.role == "editor" %}
+    <p class="muted">This person has two-step sign-in set up. For a VET Coordinator who has lost their phone and recovery codes, ask the platform administrator to reset it.</p>
+  {% else %}
+    <p class="muted">Lost phone and recovery codes? Reset it and they will set up their authenticator again at their next sign-in.</p>
+    <p><label for="tf-reason">Why?</label><br>
+    <textarea id="tf-reason" name="reason" rows="2" required style="width:100%;max-width:440px"></textarea></p>
+    <button class="btn secondary" type="submit">Reset their two-step sign-in</button>
+  {% endif %}
+</form>
+{% endif %}
+{% if person.is_active and state != "Signed up" %}
+<form method="post" action="{% url 'staff_new_link' person.pk %}" style="margin-top:20px">{% csrf_token %}
+  <button class="btn secondary" type="submit">Create a new invitation link</button>
+</form>
+{% endif %}
+{% endif %}
+</div>
+{% endblock %}

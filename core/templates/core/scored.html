@@ -1,0 +1,23 @@
+{% extends "core/base.html" %}
+{% block content %}
+<div style="display:flex;justify-content:space-between;align-items:flex-start;gap:16px;flex-wrap:wrap">
+  <div><h1>Scored VET paperwork</h1>
+  <p class="muted" style="margin-top:-8px">Students in a scored course, or marked Scored. {{ outstanding }} of {{ total }} still need something.
+    Unscored students need a signed consent form; scored students need a verified assessment plan.</p></div>
+  <div class="toolbar">{% include "core/_print_buttons.html" with cls=" secondary" label="Print" %}
+    <a class="btn secondary" href="{% url 'scored_export' %}?show={{ show }}">Download as Excel</a></div>
+</div>
+<form method="get" class="toolbar" style="margin:12px 0">
+  <label>Show <select name="show" onchange="this.form.submit()">
+    <option value="outstanding" {% if show == 'outstanding' %}selected{% endif %}>Only what is outstanding</option>
+    <option value="all" {% if show == 'all' %}selected{% endif %}>Everyone</option></select></label>
+  <noscript><button class="btn secondary" type="submit">Show</button></noscript><span class="muted">{{ shown }} shown</span>
+</form>
+{% for g in groups %}<h3 style="margin:18px 0 6px">{{ g.provider }} <span class="muted">&mdash; {{ g.class }}</span></h3>
+<div class="tablewrap"><table><thead><tr><th>Student</th><th>Year of study</th><th>Scored</th><th>Consent form</th><th>Assessment plan</th><th>Still needed</th>{% if can_edit %}<th></th>{% endif %}</tr></thead><tbody>
+{% for r in g.rows %}<tr><td><a href="{% url 'student_detail' r.e.student.pk %}">{{ r.e.student.surname }}, {{ r.e.student.first_name }}</a></td>
+  <td>{{ r.e.year_of_study }}</td><td>{{ r.scored }}</td><td>{{ r.consent }}</td><td>{{ r.plan }}</td>
+  <td>{% if r.complete %}<span class="muted">&#10003; Complete</span>{% else %}<span class="pill warn2">{{ r.needed }}</span>{% endif %}</td>
+  {% if can_edit %}<td class="actions"><a href="{% url 'entity_edit' 'enrolments' r.e.pk %}">Update</a></td>{% endif %}</tr>{% endfor %}</tbody></table></div>
+{% empty %}<p class="muted">{% if show == 'outstanding' %}Nothing outstanding.{% else %}No scored students.{% endif %}</p>{% endfor %}
+{% endblock %}

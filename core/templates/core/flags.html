@@ -1,0 +1,35 @@
+{% extends "core/base.html" %}
+{% block content %}
+<h1>Flags</h1>
+{% if manager %}
+<h2>Waiting for you ({{ open_flags|length }})</h2>
+{% for item in open_flags %}{% with f=item.f %}
+<div class="panel" style="margin-bottom:12px">
+  <div class="toolbar" style="margin-bottom:6px"><span class="pill">{{ item.type }}</span>
+    <strong>{% if item.link %}<a href="{{ item.link }}">{{ f.record_label }}</a>{% else %}{{ f.record_label }}{% endif %}</strong>
+    <span class="muted" style="margin-left:auto">{{ f.raised_by.get_full_name|default:f.raised_by.username|default:"(removed user)" }} &middot; {{ f.raised_at|date:"j M Y H:i" }}</span></div>
+  <div style="white-space:pre-wrap;margin-bottom:10px">{{ f.note }}</div>
+  <form method="post" action="{% url 'flag_resolve' f.pk %}" class="toolbar">{% csrf_token %}
+    <select name="resolution" required><option value="">Outcome&hellip;</option>{% for v, label in resolutions %}<option value="{{ v }}">{{ label }}</option>{% endfor %}</select>
+    <input type="text" name="reason" maxlength="300" placeholder="Reason (optional)" style="max-width:300px">
+    <button class="btn" type="submit">Answer</button></form>
+</div>{% endwith %}{% empty %}<p class="muted">Nothing waiting.</p>{% endfor %}
+{% if done %}<h2>Recently answered</h2>
+<div class="tablewrap"><table><thead><tr><th>Record</th><th>Raised by</th><th>Outcome</th><th>Answered</th></tr></thead><tbody>
+{% for f in done %}<tr><td>{{ f.record_label }}<div class="muted">{{ f.note }}</div></td><td>{{ f.raised_by.username|default:"-" }}</td>
+  <td>{{ f.resolution }}{% if f.resolution_reason %}<div class="muted">{{ f.resolution_reason }}</div>{% endif %}</td><td>{{ f.resolved_at|date:"j M Y" }}</td></tr>{% endfor %}</tbody></table></div>{% endif %}
+{% endif %}
+
+{% if answered %}<h2>Answers to your flags</h2>
+{% for f in answered %}<div class="panel" style="margin-bottom:12px">
+  <strong>{{ f.record_label }}</strong> <span class="pill">{{ f.resolution }}</span>
+  <div class="muted">You said: {{ f.note }}</div>
+  {% if f.resolution_reason %}<div>{{ f.resolution_reason }}</div>{% endif %}
+  <form method="post" action="{% url 'flag_acknowledge' f.pk %}" style="margin-top:8px">{% csrf_token %}<button class="btn secondary" type="submit">Got it</button></form>
+</div>{% endfor %}{% endif %}
+{% if waiting %}<h2>Your flags waiting for an answer</h2>
+<div class="tablewrap"><table><tbody>{% for f in waiting %}<tr><td>{{ f.record_label }}<div class="muted">{{ f.note }}</div></td><td>{{ f.raised_at|date:"j M Y" }}</td></tr>{% endfor %}</tbody></table></div>{% endif %}
+{% if older %}<h2>Earlier flags</h2>
+<div class="tablewrap"><table><tbody>{% for f in older %}<tr><td>{{ f.record_label }}</td><td>{{ f.resolution }}</td><td>{{ f.resolved_at|date:"j M Y" }}</td></tr>{% endfor %}</tbody></table></div>{% endif %}
+{% if not manager and not answered and not waiting and not older %}<p class="muted">You haven't flagged anything. To flag something that looks wrong, open a student (or a list of enrolments, providers or courses) and press Flag.</p>{% endif %}
+{% endblock %}

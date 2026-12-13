@@ -1,0 +1,14 @@
+{% extends "core/base.html" %}
+{% block content %}
+<div class="tabs"><a href="{% url 'entity_list' 'units' %}">← Units of competency</a></div>
+<h1>Copy units from another offering</h1>
+<p class="muted" style="margin-top:-8px">Useful when the same course runs at a second campus or day. Units the target already has are skipped. Results and enrolments are not copied.</p>
+{% if not sources %}<div class="card">No course offering has units yet. Add some first with <a href="{% url 'units_paste' %}">Paste a list of units</a>.</div>
+{% else %}
+<form method="post">{% csrf_token %}
+  <p><label>Copy from<br><select name="source" style="max-width:640px"><option value="">Choose…</option>{% for pk, label in sources %}<option value="{{ pk }}">{{ label }}</option>{% endfor %}</select></label></p>
+  <p><label>Copy to<br><select name="target" style="max-width:640px"><option value="">Choose…</option>{% for pk, label in targets %}<option value="{{ pk }}">{{ label }}</option>{% endfor %}</select></label></p>
+  <p><button class="btn" type="submit">Copy the units</button></p>
+</form>
+{% endif %}
+{% endblock %}

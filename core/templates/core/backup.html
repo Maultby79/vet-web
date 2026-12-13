@@ -1,0 +1,22 @@
+{% extends "core/base.html" %}
+{% block content %}
+<h1>Back up my data</h1>
+<div class="card" style="max-width:640px">
+  <p style="margin-top:0">
+    {% if status.never %}<strong>No backup has been made yet.</strong>
+    {% elif status.stale %}<strong>Your last backup was {{ status.ago }}.</strong>
+    {% else %}Last backup: <strong>{{ status.ago }}</strong>.{% endif %}
+  </p>
+  <p>This saves everything the school has put in (students, enrolments, results, attendance, notes, staff and settings) as one file on your computer. Put it somewhere safe, such as your school Drive.</p>
+  <p>The file is locked with a password you choose now. <strong>The password isn't stored anywhere, so if you forget it the backup can't be opened.</strong> Write it down somewhere other than the same place as the file.</p>
+  <form method="post" autocomplete="off">{% csrf_token %}
+    <p><label>Password for this backup (at least {{ min_password }} characters)<br>
+      <input type="password" name="password" minlength="{{ min_password }}" required autocomplete="new-password" style="width:100%;max-width:360px"></label></p>
+    <p><label>Type it again<br>
+      <input type="password" name="password2" minlength="{{ min_password }}" required autocomplete="new-password" style="width:100%;max-width:360px"></label></p>
+    <button class="btn" type="submit">Download backup</button>
+  </form>
+  <p class="muted" style="margin-bottom:0">Passwords and two-step sign-in codes are never in a backup. Each download is recorded in the change log.</p>
+</div>
+<p style="margin-top:18px"><a href="{% url 'restore' %}">Loading a backup back in? Restore from a backup</a></p>
+{% endblock %}

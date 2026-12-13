@@ -1,0 +1,11 @@
+{% extends "core/base.html" %}
+{% block content %}
+<h1>Flag a problem</h1>
+<p class="muted" style="margin-top:-8px">{{ type }}: <strong>{{ label }}</strong></p>
+<p>Say what looks wrong. The VET Coordinator will look into it and you will see their answer on the Flags page. This does not change the record.</p>
+<form method="post" class="card" style="max-width:640px">{% csrf_token %}
+  {% if error %}<p style="color:#b00020">{{ error }}</p>{% endif %}
+  <p><label>What looks wrong?<br><textarea name="note" rows="4" maxlength="500" required style="width:100%;max-width:560px">{{ note }}</textarea></label></p>
+  <button class="btn" type="submit">Flag it</button> <a class="btn secondary" href="{% if back %}{{ back }}{% else %}{% url 'flags_home' %}{% endif %}">Cancel</a>
+</form>
+{% endblock %}

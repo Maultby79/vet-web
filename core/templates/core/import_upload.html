@@ -1,0 +1,19 @@
+{% extends "core/base.html" %}
+{% block content %}
+<h1>Import from your desktop workbook</h1>
+<p class="muted">Just have a list of students? Use <a href="{% url 'student_upload' %}">Upload a student list</a> instead.</p>
+<p>Upload the <strong>.xlsx workbook</strong> your desktop VET Coordinator app uses. You'll see exactly what would be
+added or changed <strong>before anything is saved</strong>.</p>
+<div class="warn"><strong>Safe by design.</strong> An import only adds and updates, it never deletes. A blank cell never
+wipes out something already here. You can undo your most recent import.</div>
+<form method="post" enctype="multipart/form-data">{% csrf_token %}
+  <p><label for="workbook">Workbook (.xlsx, up to 5 MB, no macros)</label>
+  <input id="workbook" type="file" name="workbook" accept=".xlsx" required></p>
+  <p><button class="btn" type="submit">Upload and preview</button>
+  <a class="btn secondary" href="{% url 'import_history' %}">Past imports</a></p>
+</form>
+<h2>What gets imported</h2>
+<p class="muted">Providers, courses, campuses, course offerings, students and enrolments. Units, results, notes and
+attendance aren't in the web version yet, so they are skipped (the preview tells you what was skipped).
+Archived enrolments are skipped too.</p>
+{% endblock %}

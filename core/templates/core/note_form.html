@@ -1,0 +1,20 @@
+{% extends "core/base.html" %}
+{% block content %}
+<div class="toolbar"><a class="btn secondary" href="{% url 'student_detail' student.pk %}">← {{ student.first_name }} {{ student.surname }}</a></div>
+<h1>{% if creating %}Add a note{% else %}Edit note{% endif %}</h1>
+<div class="panel">
+<form method="post">{% csrf_token %}
+  {{ form.as_p }}
+  <button class="btn" type="submit">Save note</button>
+</form>
+{% if not creating %}
+<form method="post" action="{% url 'note_delete' student.pk note.pk %}" style="margin-top:28px"
+      onsubmit="return confirm('Delete this note? This cannot be undone.');">{% csrf_token %}
+  <h2>Delete this note</h2>
+  <p><label for="del-reason">Why are you deleting it?</label>
+  <textarea id="del-reason" name="reason" rows="2" required style="width:100%;max-width:440px"></textarea></p>
+  <button class="btn danger" type="submit">Delete</button>
+</form>
+{% endif %}
+</div>
+{% endblock %}
