@@ -13,7 +13,7 @@
     <div style="max-height:220px;overflow:auto;border:1px solid #d5dbe5;border-radius:8px;padding:6px 10px;background:#fafbfd" id="studentlist">
     {% for v, label in options %}<label style="display:block"><input type="checkbox" name="students" value="{{ v }}" {% if v in values %}checked{% endif %}> {{ label }}</label>{% empty %}<span class="muted">No students yet.</span>{% endfor %}</div>
     <script>document.getElementById('studentfilter').addEventListener('input',function(){var q=this.value.toLowerCase();document.querySelectorAll('#studentlist label').forEach(function(l){l.style.display=l.textContent.toLowerCase().indexOf(q)>-1?'block':'none';});});</script>
-  {% elif group != 'all' %}
+  {% elif not no_value %}
     <p><label>Which <select name="value" onchange="this.form.submit()">{% if not value %}<option value="">Choose...</option>{% endif %}{% for v, label in options %}<option value="{{ v }}" {% if v == value %}selected{% endif %}>{{ label }}</option>{% endfor %}</select></label></p>
   {% endif %}
   {% if show_year %}<p><label>Year of study <select name="year" onchange="this.form.submit()">{% for k, label in years %}<option value="{{ k }}" {% if k == year %}selected{% endif %}>{{ label }}</option>{% endfor %}</select></label></p>{% endif %}
@@ -36,16 +36,50 @@
 <form method="post" class="card" style="background:#fff;border-radius:12px;padding:16px;margin:12px 0">{% csrf_token %}
   <h3 style="margin-top:0">2. The message</h3>
   <input type="hidden" name="step" value="prepare"><input type="hidden" name="group" value="{{ group }}"><input type="hidden" name="year" value="{{ year }}">
-  {% if group == 'students' %}{% for v in values %}<input type="hidden" name="students" value="{{ v }}">{% endfor %}{% elif group != 'all' %}<input type="hidden" name="value" value="{{ value }}">{% endif %}
+  {% if group == 'students' %}{% for v in values %}<input type="hidden" name="students" value="{{ v }}">{% endfor %}{% elif not no_value %}<input type="hidden" name="value" value="{{ value }}">{% endif %}
   {% if to_students %}<input type="hidden" name="to_students" value="on">{% endif %}{% if to_parents %}<input type="hidden" name="to_parents" value="on">{% endif %}
   <p><label>Subject<br><input type="text" name="subject" value="{{ subject }}" maxlength="200" style="width:100%"></label></p>
-  <p><label>Message<br><textarea name="body" rows="7" style="width:100%" placeholder="Write it to the whole group (for example: Dear students and families,)">{{ body }}</textarea></label></p>
+  <p><label>Message<br><textarea name="body" id="msgbody" rows="7" style="width:100%" placeholder="Write it to the whole group (for example: Dear students and families,)">{{ body }}</textarea></label></p>
+  <div style="border:1px solid #d5dbe5;border-radius:10px;padding:10px 14px;background:#fafbfd;margin-bottom:10px">
+    <p style="margin-top:0"><label><input type="checkbox" name="merge" id="mergeon" {% if merge %}checked{% endif %}> <strong>Put each student's own details in their message</strong></label>
+      <span class="muted">(students with exactly the same details share one draft)</span></p>
+    <div id="mergebox" style="{% if not merge %}display:none{% endif %}">
+      <p class="muted" style="margin:4px 0">Tick what to include:</p>
+      <p>{% for k, label in field_choices %}<label style="display:inline-block;margin-right:14px"><input type="checkbox" name="fields" value="{{ k }}" {% if k in fields %}checked{% endif %}> {{ label }}</label>{% endfor %}</p>
+      <p><label>Bus information, for students who travel by bus <span class="muted">(you write this; it is the same for everyone who gets it)</span><br>
+        <textarea name="bus_text" rows="2" maxlength="600" style="width:100%" placeholder="For example: The bus leaves the school gate at 8:10am sharp. Wear your school uniform and bring your student card.">{{ bus_text }}</textarea></label></p>
+      <p><label>For students who do not use the bus <span class="muted">(optional)</span><br>
+        <textarea name="own_text" rows="2" maxlength="600" style="width:100%" placeholder="For example: You make your own way to this class.">{{ own_text }}</textarea></label></p>
+      <p class="muted">Each student's details are added where you type <code>{details}</code> in your message, or at the end if you leave it out.
+        <button type="button" class="btn secondary" id="insdetails">Put {details} in my message</button></p>
+    </div>
+  </div>
+  <script>(function(){var on=document.getElementById('mergeon'),box=document.getElementById('mergebox'),b=document.getElementById('insdetails'),m=document.getElementById('msgbody');
+    on.addEventListener('change',function(){box.style.display=on.checked?'':'none'});
+    b.addEventListener('click',function(){var i=m.selectionStart||m.value.length;m.value=m.value.slice(0,i)+'{details}'+m.value.slice(m.selectionEnd||i);m.focus()})})()</script>
   <p><label>Your Gmail address <span class="muted">(optional: only if you are signed in to more than one Google account)</span><br><input type="email" name="account" value="{{ account }}" style="width:100%"></label></p>
   <p><label><input type="checkbox" name="record" {% if record %}checked{% endif %}> Add a note to each student's record saying they were emailed</label></p>
   <button class="btn" type="submit" {% if not audience.addresses %}disabled{% endif %}>Prepare the email</button>
 </form>
 
-{% if links %}
+{% if drafts is not None %}
+<div class="card" style="background:#eef6ee;border-radius:12px;padding:16px;margin:12px 0" id="ready">
+  <h3 style="margin-top:0">Ready: {{ draft_count }} draft{{ draft_count|pluralize }} to open</h3>
+  <p class="muted">Each draft goes to students (and/or parents) with exactly the same details, all in bcc. Open each one, check it, and press Send yourself. <strong>Nothing has been sent.</strong>{% if record %} A note was added to each student's record.{% endif %}</p>
+  {% if issues %}<p class="warn">{{ issues|length }} thing{{ issues|length|pluralize }} missing on class records (the line is left out of the email):</p>
+    <ul>{% for m in issues|slice:":40" %}<li>{{ m }}</li>{% endfor %}</ul>{% endif %}
+  {% if no_details %}<p class="warn">Not included (no active class, or no email address): {{ no_details|slice:":40"|join:", " }}{% if no_details|length > 40 %} and {{ no_details|length|add:"-40" }} more{% endif %}</p>{% endif %}
+  {% for d in drafts %}
+  <div style="background:#fff;border:1px solid #d5dbe5;border-radius:10px;padding:12px 14px;margin:10px 0">
+    <p style="margin:0 0 6px"><strong>{{ d.students|length }} student{{ d.students|length|pluralize }}</strong> &middot; {{ d.audience.addresses|length }} address{{ d.audience.addresses|length|pluralize:"es" }}
+      <span class="muted">({% for s in d.students|slice:":6" %}{{ s.first_name }} {{ s.surname }}{% if not forloop.last %}, {% endif %}{% endfor %}{% if d.students|length > 6 %} and {{ d.students|length|add:"-6" }} more{% endif %})</span></p>
+    <pre style="margin:6px 0;white-space:pre-wrap;font-family:inherit;background:#fafbfd;padding:8px 10px;border-radius:8px">{{ d.details }}</pre>
+    <p style="margin:6px 0">{% for url, n in d.gmail %}<a class="btn" href="{{ url }}" target="_blank" rel="noopener">Open in Gmail{% if d.gmail|length > 1 %} ({{ forloop.counter }} of {{ d.gmail|length }}){% endif %}</a> {% endfor %}
+      {% for url, n in d.mail %}<a class="btn secondary" href="{{ url }}">Open in mail program{% if d.mail|length > 1 %} ({{ forloop.counter }} of {{ d.mail|length }}){% endif %}</a> {% endfor %}</p>
+  </div>
+  {% endfor %}
+</div>
+{% elif links %}
 <div class="card" style="background:#eef6ee;border-radius:12px;padding:16px;margin:12px 0" id="ready">
   <h3 style="margin-top:0">Ready: open your draft</h3>
   {% if links.gmail|length > 1 %}<p class="warn">That's a lot of addresses for one link, so it opens as {{ links.gmail|length }} drafts, each with part of the group in bcc. Send each one.</p>{% endif %}

@@ -150,9 +150,10 @@ GATED = {
     "send_email": {
         "name": "Email students and parents",
         "blurb": "Pick who to email (individual students, a class, a provider, a course, a year level, a day, a bus "
-                 "timeslot or everyone), choose students, parents or both, write the message and open it as a draft in "
-                 "Gmail or your mail program with everyone in bcc. Nothing is sent from here, and each student can get a "
-                 "note saying they were emailed.",
+                 "timeslot, all 1st years, all 2nd years or everyone), choose students, parents or both, write the "
+                 "message and open it as a draft in Gmail or your mail program with everyone in bcc. A mail merge can "
+                 "put each student's own course, RTO, location, day, time and bus information in their message. "
+                 "Nothing is sent from here, and each student can get a note saying they were emailed.",
         "with": [],
     },
     "view_timetable": {

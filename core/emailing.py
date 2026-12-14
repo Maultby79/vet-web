@@ -12,7 +12,7 @@ from urllib.parse import quote
 from django.contrib import messages
 from django.shortcuts import render
 
-from . import changelog
+from . import changelog, emailmerge
 from .models import DAYS, Course, CourseOffering, Enrolment, Provider, Student, StudentNote
 from .schedules import BUS_FREE_DAYS, when_key
 from .tenancy import use_school
@@ -27,7 +27,10 @@ GROUPS = [
     ("day", "A day of study"),
     ("bus_slot", "A bus timeslot (day and session)"),
     ("all", "All active VET students"),
+    ("all_1st", "All 1st year VET students"),
+    ("all_2nd", "All 2nd year VET students"),
 ]
+EVERYONE = {"all": "", "all_1st": "1st", "all_2nd": "2nd"}      # the groups with nothing to pick, and the year each means
 NEEDS_SCHEDULE = {"day", "bus_slot"}
 YEARS = [("", "Both years"), ("1st", "1st year only"), ("2nd", "2nd year only")]
 GMAIL_LIMIT = 7000          # characters: Gmail's compose link gets unreliable beyond this
@@ -77,11 +80,14 @@ def group_options(school, group, with_schedule):
                      if not e.offering.provider.is_local and e.offering.schedule_day in DAYS[:5]}
             return [(f"{d}|{s}", f"{d} {s}".strip() if s else f"{d} (no AM/PM set)")
                     for d, s in sorted(slots, key=lambda k: when_key(*k))]
-    return [("all", "All active VET students")]
+    return [("all", "All active VET students")]          # also what the all-1st-year and all-2nd-year groups use
 
 
 def students_in_group(school, group, values, year=""):
-    """The students in the group, sorted by name, each once."""
+    """The students in the group, sorted by name, each once. "All 1st years" and "All 2nd years" are everyone with
+    an active enrolment in that year of study."""
+    if group in EVERYONE:
+        group, year = "all", EVERYONE[group] or year
     with use_school(school):
         if group == "students":
             ids = [int(v) for v in values if str(v).isdigit()]
@@ -124,6 +130,37 @@ def build_audience(students, to_students, to_parents):
     return {"students": students, "addresses": addresses, "missing": missing}
 
 
+def merge_drafts(school, students, year, fields, bus_text, own_text, to_students, to_parents, subject, body, account):
+    """One draft per set of identical details. Returns (drafts, no_details, issues): drafts is a list of dicts, each with
+    the details block, the students it covers, and its Gmail and mail-program links; no_details lists students with
+    nothing to put in (no active class); issues lists records missing something a ticked field needs."""
+    wanted = {s.pk for s in students}
+    per_student = {}
+    with use_school(school):
+        for e in _active(school).select_related("offering__rto"):
+            if e.student_id in wanted and not (year and e.year_of_study != year):
+                per_student.setdefault(e.student_id, []).append(e)
+    groups, no_details, issues = {}, [], []
+    for s in students:
+        text, probs = emailmerge.details_for(per_student.get(s.pk, []), fields, bus_text, own_text)
+        issues += [f"{s}: {p}" for p in probs]
+        if not text:
+            no_details.append(str(s))
+            continue
+        groups.setdefault(text, []).append(s)
+    drafts = []
+    for text, members in sorted(groups.items(), key=lambda kv: (-len(kv[1]), kv[0])):
+        audience = build_audience(members, to_students, to_parents)
+        if not audience["addresses"]:
+            no_details += [f"{m} (no email address)" for m in members]
+            continue
+        full = emailmerge.merge_message(body, text)
+        drafts.append({"details": text, "students": members, "audience": audience,
+                       "gmail": gmail_links(audience["addresses"], subject, full, account),
+                       "mail": mailto_links(audience["addresses"], subject, full)})
+    return drafts, no_details, issues
+
+
 def _batches(addresses, make, limit):
     """Split the addresses so every link stays under the limit."""
     batches, current = [], []
@@ -159,7 +196,7 @@ def _selection(data, user):
     year = data.get("year", "")
     if year not in {k for k, _v in YEARS}:
         year = ""
-    if group == "all":
+    if group in EVERYONE:
         values = ["all"]
     elif group == "students":
         values = [v for v in data.getlist("students") if v.isdigit()]
@@ -186,10 +223,16 @@ def email_page(request):
     values = [v for v in values if v in valid]
     students = students_in_group(school, group, values, year) if values else []
     audience = build_audience(students, to_students, to_parents)
+    merge = data.get("merge") == "on"
+    fields = emailmerge.clean_fields(data.getlist("fields"), with_schedule) if merge else []
+    bus_text = data.get("bus_text", "").strip()[:emailmerge.MAX_TEXT]
+    own_text = data.get("own_text", "").strip()[:emailmerge.MAX_TEXT]
     ctx = {"groups": group_types(user), "group": group, "options": options, "values": values,
            "value": values[0] if values and group != "students" else "", "year": year, "years": YEARS,
            "to_students": to_students, "to_parents": to_parents, "audience": audience,
            "show_year": group in ("class", "course", "provider", "day", "bus_slot", "all"),
+           "no_value": group in EVERYONE, "merge": merge, "fields": fields, "field_choices": emailmerge.field_choices(with_schedule),
+           "bus_text": bus_text, "own_text": own_text, "drafts": None, "no_details": [], "issues": [],
            "subject": "", "body": "", "account": request.session.get("email_gmail_account", ""),
            "record": True, "links": None}
     if request.method == "POST" and data.get("step") == "prepare":
@@ -198,11 +241,22 @@ def email_page(request):
         account = account if re.fullmatch(r"[^@\s]+@[^@\s]+\.[^@\s]+", account) else ""
         request.session["email_gmail_account"] = account
         ctx.update(subject=subject, body=body, account=account, record=data.get("record") == "on")
-        if not audience["addresses"]:
+        if merge and not fields:
+            messages.error(request, "Tick at least one detail to put in each student's message, or switch the merge off.")
+        elif not audience["addresses"]:
             messages.error(request, "There is nobody to email: no addresses on record for that choice.")
         else:
-            ctx["links"] = {"gmail": gmail_links(audience["addresses"], subject, body, account),
-                            "mail": mailto_links(audience["addresses"], subject, body)}
+            if merge:
+                year_used = EVERYONE.get(group) or year
+                drafts, ctx["no_details"], ctx["issues"] = merge_drafts(
+                    school, students, year_used, fields, bus_text, own_text, to_students, to_parents, subject, body, account)
+                ctx["drafts"] = drafts
+                ctx["draft_count"] = len(drafts)
+                ctx["links"] = {"gmail": [], "mail": []}
+                students = [s for d in drafts for s in d["students"]]
+            else:
+                ctx["links"] = {"gmail": gmail_links(audience["addresses"], subject, body, account),
+                                "mail": mailto_links(audience["addresses"], subject, body)}
             notes = 0
             if ctx["record"] and students:
                 who = _who_text(to_students, to_parents)

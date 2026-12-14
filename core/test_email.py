@@ -239,3 +239,131 @@ class Preparing(EmailBase):
         c.force_login(self.a_ed)
         self.assertEqual(c.post(reverse("email_page"), {"step": "prepare", "group": "all", "subject": "x"}).status_code, 403)
         self.assertEqual(self.notes(), [])
+
+
+class Merge(EmailBase):
+    """Each student's own details go into their message; identical details share one draft; nothing trusts the browser."""
+
+    def setUp(self):
+        super().setUp()
+        with use_school(self.a):
+            Student.objects.filter(pk=self.alex.pk).update(student_email="alex@example.invalid",
+                                                           guardian_email="parent@example.invalid")
+        self.bus = self.offering("EL1", "Wednesday", "PM")
+        self.near = self.offering("CK1", "Thursday", "AM", local=True)
+        self.s1 = self.kid("970", "Aaa", "aaa@example.invalid", "", year="11", offering=self.bus)
+        self.s2 = self.kid("971", "Bbb", "bbb@example.invalid", "", year="11", offering=self.bus)
+        self.s3 = self.kid("972", "Ccc", "ccc@example.invalid", "", year="11", offering=self.near)
+
+    def merge(self, **data):
+        base = {"group": "all", "merge": "on", "fields": ["course", "day", "time", "travel"],
+                "bus_text": "Bus leaves at 8am.", "own_text": "Make your own way.", "body": "Hi.\n\n{details}\n\nBye",
+                "to_parents": "", "record": ""}
+        base.update(data)
+        return self.prepare(**base)
+
+    def audience(self, **params):
+        return self.page(**params).context["audience"]
+
+    def mails(self, draft):
+        return unquote(draft["gmail"][0][0])
+
+    def test_same_details_share_a_draft_and_different_ones_do_not(self):
+        r = self.merge()
+        drafts = r.context["drafts"]
+        by_course = {d["details"].splitlines()[0]: d for d in drafts}
+        shared = by_course["Course: Course EL1"]
+        self.assertEqual({s.surname for s in shared["students"]}, {"Aaa", "Bbb"})
+        self.assertIn("aaa@example.invalid,bbb@example.invalid", self.mails(shared))
+        self.assertNotIn("ccc@example.invalid", self.mails(shared))
+        self.assertIn("Day: Wednesday\nTime: PM (afternoon)\nGetting there: Bus leaves at 8am.", shared["details"])
+        local = by_course["Course: Course CK1"]
+        self.assertIn("Getting there: Make your own way.", local["details"])        # local class isn't a bus trip
+        self.assertNotIn("Bus leaves", local["details"])
+
+    def test_the_marker_is_replaced_and_an_absent_marker_appends(self):
+        text = self.mails(self.merge(body="Hello {details} Cheers").context["drafts"][0])
+        self.assertIn("Hello Course", text)
+        self.assertNotIn("{details}", text)
+        text = self.mails(self.merge(body="Hello there").context["drafts"][0])
+        self.assertTrue("Hello there\n\nCourse: Course" in text)
+
+    def test_only_ticked_details_appear_and_unknown_ticks_are_ignored(self):
+        r = self.merge(fields=["course", "nonsense"])
+        for d in r.context["drafts"]:
+            self.assertTrue(all(line.startswith("Course:") for line in d["details"].splitlines()), d["details"])
+        self.assertEqual(r.context["fields"], ["course"])
+
+    def test_no_ticks_does_nothing(self):
+        r = self.merge(fields=[])
+        self.assertIsNone(r.context["drafts"])
+        self.assertEqual(self.notes(), [])
+
+    def test_two_classes_for_one_student_are_both_listed_in_day_order(self):
+        self.enrol(self.s1, offering=self.near)
+        r = self.merge()
+        d = [d for d in r.context["drafts"] if any(s.surname == "Aaa" for s in d["students"])][0]
+        self.assertEqual([s.surname for s in d["students"]], ["Aaa"])
+        self.assertLess(d["details"].index("Course EL1"), d["details"].index("Course CK1"))   # Wednesday before Thursday
+
+    def test_the_year_group_choices_and_their_details(self):
+        two = self.kid("973", "Second", "second@example.invalid", "", offering=False)
+        self.enrol(two, offering=self.bus, year="2nd")
+        names = lambda g: {s.surname for s in self.audience(group=g)["students"]}  # noqa: E731
+        self.assertIn("Second", names("all_2nd"))
+        self.assertNotIn("Second", names("all_1st"))
+        self.assertNotIn("Aaa", names("all_2nd"))
+        self.assertIn("Aaa", names("all_1st"))
+        r = self.merge(group="all_2nd")
+        self.assertEqual([s.surname for d in r.context["drafts"] for s in d["students"]], ["Second"])
+
+    def test_missing_day_or_time_is_reported_and_the_line_left_out(self):
+        gap = self.offering("GP1", "", "")
+        self.kid("974", "Gap", "gap@example.invalid", "", offering=gap)
+        r = self.merge()
+        self.assertTrue(any("no day set" in i for i in r.context["issues"]))
+        self.assertTrue(any("no AM/PM set" in i for i in r.context["issues"]))
+
+    def test_students_with_no_class_or_no_address_are_listed_not_emailed(self):
+        self.kid("975", "Loner", "", "", offering=self.offering("LN1", "Friday", "AM"))
+        r = self.merge()
+        self.assertTrue(any("Loner" in x and "no email" in x for x in r.context["no_details"]))
+        self.assertNotIn("Loner", "".join(s.surname for d in r.context["drafts"] for s in d["students"]))
+
+    def test_notes_are_written_for_those_emailed_only(self):
+        self.kid("976", "Loner", "", "", offering=self.offering("LN1", "Friday", "AM"))
+        self.merge(record="on")
+        with use_school(self.a):
+            who = {n.student.surname for n in StudentNote.objects.filter(text__startswith="Emailed").select_related("student")}
+        self.assertEqual(who, {"Aaa", "Bbb", "Ccc", "Nguyen"})
+
+    def test_the_browser_cannot_supply_details_or_addresses(self):
+        r = self.merge(details="Course: Fake", addresses="evil@example.invalid")
+        blob = "".join(self.mails(d) for d in r.context["drafts"])
+        self.assertNotIn("evil", blob)
+        self.assertNotIn("Fake", blob)
+
+    def test_the_notes_are_trimmed_and_encoded(self):
+        r = self.merge(bus_text="x&y=<script>" + "z" * 900)
+        d = [d for d in r.context["drafts"] if "Bus" not in d["details"] and "Getting there: x" in d["details"]]
+        self.assertTrue(d)
+        self.assertLessEqual(len(d[0]["details"].split("Getting there: ")[1].splitlines()[0]), 600)
+        self.assertNotIn("<script>", d[0]["gmail"][0][0])                       # percent-encoded in the link
+
+    def test_a_merge_with_the_switch_off_is_the_ordinary_single_draft(self):
+        r = self.prepare(group="all", body="Dear families")
+        self.assertIsNone(r.context["drafts"])
+        self.assertEqual(len(r.context["links"]["gmail"]), 1)
+
+    def test_people_who_cannot_see_the_timetable_cannot_merge_it_in(self):
+        from .models import User
+        User.objects.filter(pk=self.fees.pk).update(extra_capabilities=["send_email"])
+        r = self.get(self.fees, reverse("email_page"))
+        self.assertEqual([k for k, _l in r.context["field_choices"]], ["course", "rto", "where"])
+        r = self.post(self.fees, reverse("email_page"), {
+            "step": "prepare", "group": "all", "merge": "on", "fields": ["course", "day", "time", "travel"],
+            "bus_text": "Secret bus", "to_students": "on", "subject": "s", "body": "{details}"})
+        blob = "".join(d["details"] for d in r.context["drafts"])
+        self.assertIn("Course:", blob)
+        self.assertNotIn("Day:", blob)
+        self.assertNotIn("Secret bus", blob)
